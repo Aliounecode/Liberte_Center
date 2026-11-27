@@ -1,0 +1,117 @@
+<div class="pos-layout">
+  <!-- GAUCHE : produits -->
+  <div class="produits-zone">
+    <div class="pos-head">
+      <span class="pos-eyebrow">☕ Café L'Envol</span>
+      <h1>Point de vente</h1>
+      <p>Composez la commande en touchant les produits.</p>
+    </div>
+
+    <div class="cats">
+      <button
+        [class.actif]="categorieActive() === 'toutes'"
+        (click)="categorieActive.set('toutes')"
+      >
+        Tout
+      </button>
+      @for (cat of categories(); track cat) {
+        <button [class.actif]="categorieActive() === cat" (click)="categorieActive.set(cat)">
+          {{ icone(cat) }} {{ cat }}
+        </button>
+      }
+    </div>
+
+    @if (chargement()) {
+      <div class="state">Chargement du menu…</div>
+    } @else {
+      <div class="produits-grille">
+        @for (p of produitsFiltres(); track p.id_produit) {
+          <button
+            class="prod-card"
+            (click)="ajouter(p)"
+            [disabled]="p.stock_actuel === 0"
+            [class.rupture]="p.stock_actuel === 0"
+          >
+            <div class="prod-ic">{{ icone(p.categorie) }}</div>
+            <div class="prod-nom">{{ p.nom }}</div>
+            <div class="prod-prix">{{ p.prix | number }} F</div>
+            @if (p.stock_actuel === 0) {
+              <div class="prod-stock rupture-txt">Rupture</div>
+            } @else if (p.stock_actuel <= p.seuil_alerte) {
+              <div class="prod-stock bas">Stock bas : {{ p.stock_actuel }}</div>
+            } @else {
+              <div class="prod-stock">Stock : {{ p.stock_actuel }}</div>
+            }
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- DROITE : panier -->
+  <div class="panier-zone">
+    <div class="panier-head">
+      <h2>Commande</h2>
+      @if (nbArticles() > 0) {
+        <span class="nb-articles">{{ nbArticles() }} article(s)</span>
+      }
+    </div>
+
+    @if (panier().length === 0) {
+      <div class="panier-vide">
+        <div class="vide-ic">🛒</div>
+        <p>Touchez un produit pour l'ajouter</p>
+      </div>
+    } @else {
+      <div class="panier-lignes">
+        @for (ligne of panier(); track ligne.produit.id_produit) {
+          <div class="panier-ligne">
+            <div class="pl-info">
+              <span class="pl-nom">{{ ligne.produit.nom }}</span>
+              <span class="pl-prix">{{ ligne.produit.prix | number }} F</span>
+            </div>
+            <div class="pl-qte">
+              <button (click)="retirer(ligne.produit.id_produit)">−</button>
+              <span>{{ ligne.quantite }}</span>
+              <button (click)="ajouter(ligne.produit)">+</button>
+            </div>
+            <div class="pl-total">{{ ligne.produit.prix * ligne.quantite | number }} F</div>
+          </div>
+        }
+      </div>
+
+      <div class="panier-foot">
+        <div class="champ-client">
+          <label>Client (optionnel)</label>
+          <input
+            type="text"
+            [value]="clientNom()"
+            (input)="clientNom.set($any($event.target).value)"
+            placeholder="Nom du client"
+          />
+        </div>
+        <div class="mode-pay">
+          <label>Paiement</label>
+          <select [value]="modePaiement()" (change)="modePaiement.set($any($event.target).value)">
+            <option value="wave">Wave</option>
+            <option value="orange_money">Orange Money</option>
+            <option value="free_money">Free Money</option>
+            <option value="especes">Espèces</option>
+          </select>
+        </div>
+        <div class="total-row">
+          <span>Total</span>
+          <b>{{ total() | number }} F</b>
+        </div>
+        <button class="btn-valider" (click)="valider()" [disabled]="envoi()">
+          {{ envoi() ? 'Enregistrement…' : 'Valider la commande' }}
+        </button>
+        <button class="btn-vider" (click)="viderPanier()">Vider</button>
+      </div>
+    }
+
+    @if (message()) {
+      <div class="toast">{{ message() }}</div>
+    }
+  </div>
+</div>

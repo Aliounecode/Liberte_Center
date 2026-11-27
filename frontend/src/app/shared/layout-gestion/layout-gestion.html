@@ -1,0 +1,53 @@
+<div class="shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="side-logo">
+      <span class="dot"></span>
+      <span class="logo-txt">Liberté&nbsp;Center Hub</span>
+    </div>
+    <app-date-jour class="date"></app-date-jour>
+
+    <nav class="side-nav">
+      <span class="nav-section">Pilotage</span>
+      <a routerLink="/gestion/dashboard" routerLinkActive="actif">
+        <span class="ic">▥</span> Tableau de bord
+      </a>
+      <a routerLink="/gestion/reservations" routerLinkActive="actif">
+        <span class="ic">▤</span> Réservations
+      </a>
+      <a routerLink="/gestion/paiements" routerLinkActive="actif">
+        <span class="ic">▦</span> Paiements
+      </a>
+      <a routerLink="/gestion/statistiques" routerLinkActive="actif">
+        <span class="ic">▧</span> Statistiques
+      </a>
+      <a routerLink="/gestion/fidelite" routerLinkActive="actif">
+        <span class="ic">🏆</span> Fidélité
+      </a>
+      <a routerLink="/gestion/activite-jour" routerLinkActive="actif">
+        <span class="ic">🗓️</span> Activité du jour
+      </a>
+
+      <span class="nav-section">Configuration</span>
+      <a routerLink="/gestion/espaces" routerLinkActive="actif">
+        <span class="ic">▢</span> Espaces
+      </a>
+    </nav>
+
+    <div class="side-bottom">
+      <div class="user-chip">
+        <span class="ava">{{ auth.utilisateur()?.prenom?.charAt(0) }}</span>
+        <div class="u-info">
+          <span class="u-name">{{ auth.utilisateur()?.prenom }} {{ auth.utilisateur()?.nom }}</span>
+          <span class="u-role">Gestionnaire</span>
+        </div>
+      </div>
+      <button class="btn-out" (click)="deconnexion()">Déconnexion</button>
+    </div>
+  </aside>
+
+  <!-- CONTENU -->
+  <main class="main">
+    <router-outlet></router-outlet>
+  </main>
+</div>

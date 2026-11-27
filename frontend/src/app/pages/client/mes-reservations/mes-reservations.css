@@ -1,0 +1,222 @@
+:host {
+  display: block;
+}
+
+.page-head {
+  margin-bottom: 44px;
+}
+.page-head .tag {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 18px;
+  color: var(--color-terracotta);
+  display: block;
+  margin-bottom: 12px;
+}
+.page-head h1 {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4.5vw, 48px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  margin: 0 0 12px;
+}
+.page-head h1 .serif-it {
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--color-terracotta);
+}
+.page-head p {
+  font-size: 17px;
+  color: var(--color-ink-soft);
+  margin: 0;
+}
+
+.state {
+  padding: 60px;
+  text-align: center;
+  color: var(--color-ink-soft);
+  font-size: 16px;
+}
+.state.erreur {
+  color: var(--color-terracotta-dk);
+}
+
+.vide {
+  text-align: center;
+  padding: 70px 30px;
+  background: var(--color-cream);
+  border: 1px solid rgba(26, 23, 20, 0.1);
+  border-radius: 20px;
+}
+.vide-ic {
+  font-size: 48px;
+  margin-bottom: 18px;
+}
+.vide h3 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.vide p {
+  color: var(--color-ink-soft);
+  margin: 0 0 24px;
+}
+.btn-vide {
+  display: inline-block;
+  background: var(--color-ink);
+  color: var(--color-ivory);
+  text-decoration: none;
+  padding: 12px 26px;
+  border-radius: 100px;
+  font-weight: 600;
+  font-size: 15px;
+  transition: all 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.btn-vide:hover {
+  background: var(--color-terracotta);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(199, 92, 51, 0.3);
+}
+
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.resa-card {
+  background: var(--color-cream);
+  border: 1px solid rgba(26, 23, 20, 0.1);
+  border-radius: 18px;
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  transition:
+    transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.4s;
+}
+.resa-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 44px rgba(26, 23, 20, 0.1);
+}
+
+.resa-main {
+  flex: 1;
+}
+.resa-espaces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.esp-tag {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--color-ink);
+}
+.esp-tag:not(:last-child)::after {
+  content: ' + ';
+  color: var(--color-ink-soft);
+}
+
+.resa-dates {
+  font-size: 14.5px;
+  color: var(--color-ink-soft);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dlabel {
+  color: rgba(74, 68, 61, 0.6);
+  font-size: 13px;
+}
+.type-pill {
+  background: var(--color-ivory-2);
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  margin-left: 6px;
+}
+
+.resa-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  text-align: right;
+}
+.resa-montant b {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+}
+.acompte-info {
+  display: block;
+  font-size: 12.5px;
+  color: var(--color-ink-soft);
+  margin-top: 2px;
+}
+
+.statut {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 5px 14px;
+  border-radius: 100px;
+}
+.statut[data-statut='en_attente'] {
+  background: rgba(217, 154, 58, 0.16);
+  color: #9a6a12;
+}
+.statut[data-statut='validee'] {
+  background: rgba(47, 93, 79, 0.14);
+  color: var(--color-forest);
+}
+.statut[data-statut='annulee'] {
+  background: rgba(199, 92, 51, 0.14);
+  color: var(--color-terracotta-dk);
+}
+.statut[data-statut='terminee'] {
+  background: rgba(26, 23, 20, 0.1);
+  color: var(--color-ink-soft);
+}
+
+.btn-annuler {
+  background: none;
+  border: 1px solid rgba(199, 92, 51, 0.4);
+  color: var(--color-terracotta);
+  border-radius: 100px;
+  padding: 9px 18px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.3s;
+}
+.btn-annuler:hover:not(:disabled) {
+  background: var(--color-terracotta);
+  color: #fff;
+}
+.btn-annuler:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 720px) {
+  .resa-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .resa-side {
+    align-items: flex-start;
+    text-align: left;
+  }
+}

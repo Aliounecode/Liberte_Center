@@ -1,0 +1,140 @@
+:host {
+  display: block;
+}
+.head {
+  margin-bottom: 28px;
+}
+.head .tag {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--color-terracotta);
+  display: block;
+  margin-bottom: 8px;
+}
+.head h1 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin: 0 0 6px;
+}
+.head p {
+  color: var(--color-ink-soft);
+  font-size: 16px;
+  margin: 0;
+}
+.state {
+  padding: 40px;
+  text-align: center;
+  color: var(--color-ink-soft);
+}
+
+.cles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.cle {
+  background: var(--color-cream);
+  border: 1px solid rgba(26, 23, 20, 0.1);
+  border-radius: 18px;
+  padding: 22px;
+}
+.cle-label {
+  font-size: 13.5px;
+  color: var(--color-ink-soft);
+  font-weight: 600;
+  display: block;
+  margin-bottom: 10px;
+}
+.cle-val {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  display: block;
+  margin-bottom: 4px;
+}
+.cle-sub {
+  font-size: 12.5px;
+  color: rgba(74, 68, 61, 0.65);
+}
+
+.graphs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.graph-card {
+  background: var(--color-cream);
+  border: 1px solid rgba(26, 23, 20, 0.1);
+  border-radius: 18px;
+  padding: 24px;
+}
+.graph-card.large {
+  grid-column: 1 / -1;
+}
+.graph-card h3 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+.graph-sub {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+  margin: 0 0 18px;
+}
+.graph-card canvas {
+  max-height: 300px;
+}
+
+.table-card {
+  background: var(--color-cream);
+  border: 1px solid rgba(26, 23, 20, 0.1);
+  border-radius: 18px;
+  padding: 24px;
+}
+.table-card h3 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+.mini-table {
+  display: flex;
+  flex-direction: column;
+}
+.mt-head,
+.mt-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px;
+  padding: 12px 8px;
+}
+.mt-head {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-ink-soft);
+  border-bottom: 1px solid rgba(26, 23, 20, 0.1);
+}
+.mt-row {
+  font-size: 14.5px;
+  border-bottom: 1px solid rgba(26, 23, 20, 0.06);
+}
+.mt-row span:nth-child(2),
+.mt-row span:nth-child(3) {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .cles,
+  .graphs {
+    grid-template-columns: 1fr;
+  }
+}

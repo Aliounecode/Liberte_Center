@@ -1,0 +1,34 @@
+# Environnement virtuel Python
+venv/
+env/
+.venv/
+
+# Fichiers de cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Variables d'environnement (SECRETS - ne jamais commiter !)
+.env
+
+# Base de données locale
+*.db
+*.sqlite3
+
+# Logs
+*.log
+
+# Fichiers IDE
+.vscode/
+.idea/
+*.swp
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Distribution / build
+dist/
+build/
+*.egg-info/

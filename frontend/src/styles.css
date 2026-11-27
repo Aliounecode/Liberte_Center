@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+/* ====================================================
+   THÈME LIBERTÉ CENTER HUB — "Éditorial chaleureux"
+   ==================================================== */
+@theme {
+  /* Couleurs */
+  --color-ivory: #f6f1e7;
+  --color-ivory-2: #efe7d6;
+  --color-ink: #1a1714;
+  --color-ink-soft: #4a443d;
+  --color-terracotta: #c75c33;
+  --color-terracotta-dk: #a8421f;
+  --color-ochre: #d99a3a;
+  --color-forest: #2f5d4f;
+  --color-cream: #fbf8f1;
+
+  /* Polices */
+  --font-display: 'Clash Display', sans-serif;
+  --font-serif: 'Fraunces', serif;
+  --font-sans: 'Manrope', sans-serif;
+
+  /* Rayons */
+  --radius-card: 18px;
+
+  /* Ombres */
+  --shadow-soft: 0 2px 8px rgba(26, 23, 20, 0.06);
+  --shadow-mid: 0 12px 40px rgba(26, 23, 20, 0.1);
+  --shadow-big: 0 30px 80px rgba(26, 23, 20, 0.16);
+}
+
+/* ====================================================
+   BASE
+   ==================================================== */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  margin: 0;
+}
+
+::selection {
+  background: var(--color-terracotta);
+  color: var(--color-ivory);
+}
+
+/* Classes utilitaires de police */
+.font-display {
+  font-family: var(--font-display);
+}
+.font-serif-it {
+  font-family: var(--font-serif);
+  font-style: italic;
+}

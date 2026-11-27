@@ -1,0 +1,141 @@
+<div class="head">
+  <span class="tag">Gestion</span>
+  <h1 style="color: rgba(246, 241, 231, 0.85)">Paiements</h1>
+  <p style="color: rgba(246, 241, 231, 0.85)">
+    Enregistrez les acomptes et soldes des réservations validées.
+  </p>
+</div>
+
+@if (chargement()) {
+  <div class="state">Chargement…</div>
+}
+@if (erreur()) {
+  <div class="state erreur">{{ erreur() }}</div>
+}
+
+@if (!chargement() && !erreur()) {
+  @if (reservations().length === 0) {
+    <div class="vide">Aucune réservation validée à encaisser pour le moment.</div>
+  } @else {
+    <div class="liste">
+      @for (resa of reservations(); track resa.id_reservation) {
+        <div class="pay-card">
+          <div class="pay-head">
+            <div>
+              <div class="pay-client">👤 {{ nomClient(resa) }}</div>
+              <div class="pay-espaces">
+                @for (e of resa.espaces; track e.id_espace) {
+                  <span class="esp">{{ e.nom }}</span>
+                }
+              </div>
+              <span class="pay-id"
+                >Réservation {{ resa.id_reservation }} · {{ libelleType(resa.type_location) }}</span
+              >
+            </div>
+            @if (etats()[resa.id_reservation]; as etat) {
+              @if (etat.est_solde) {
+                <div class="actions-solde">
+                  <span class="badge-solde">✓ Soldé</span>
+                  <button class="btn-facture" (click)="genererFacture(resa)">📄 Facture</button>
+                </div>
+              } @else {
+                <button class="btn-pay" (click)="ouvrirModale(resa)">+ Encaisser</button>
+              }
+            }
+          </div>
+
+          @if (etats()[resa.id_reservation]; as etat) {
+            <div class="barre">
+              <div class="barre-fill" [style.width.%]="pourcentage(resa.id_reservation)"></div>
+            </div>
+            <div class="pay-infos">
+              <span
+                ><b>{{ etat.montant_paye | number }} F</b> payés sur
+                {{ etat.montant_total | number }} F</span
+              >
+              @if (!etat.est_solde) {
+                <span class="restant">Restant : {{ etat.montant_restant | number }} F</span>
+              }
+            </div>
+          } @else {
+            <div class="loading-etat">Chargement de l'état financier…</div>
+          }
+        </div>
+      }
+    </div>
+  }
+}
+
+<!-- MODALE DE PAIEMENT -->
+@if (modaleOuverte() && resaActive(); as resa) {
+  <div class="overlay" (click)="fermerModale()">
+    <div class="modale" (click)="$event.stopPropagation()">
+      <h2>Enregistrer un paiement</h2>
+      <p class="modale-sub">{{ nomClient(resa) }} · Réservation #{{ resa.id_reservation }}</p>
+
+      @if (etatActif(); as etat) {
+        <div class="recap-modale">
+          <div>
+            <span>Total</span><b>{{ etat.montant_total | number }} F</b>
+          </div>
+          <div>
+            <span>Déjà payé</span><b>{{ etat.montant_paye | number }} F</b>
+          </div>
+          <div class="restant-modale">
+            <span>Restant</span><b>{{ etat.montant_restant | number }} F</b>
+          </div>
+        </div>
+      }
+
+      <div class="champ">
+        <label>Type de paiement</label>
+        <select [(ngModel)]="typePaiement" name="typePaiement">
+          @if (resa.type_location === 'demi_journee') {
+            <option value="total">Paiement total</option>
+          } @else {
+            <option value="acompte">Acompte (60%)</option>
+            <option value="solde">Solde</option>
+            <option value="total">Total</option>
+          }
+        </select>
+      </div>
+
+      <div class="champ">
+        <label>Montant (FCFA)</label>
+        <input type="number" [(ngModel)]="montant" name="montant" min="0" />
+      </div>
+
+      <div class="champ">
+        <label>Mode de paiement</label>
+        <select [(ngModel)]="modePaiement" name="modePaiement">
+          <option value="wave">Wave</option>
+          <option value="orange_money">Orange Money</option>
+          <option value="free_money">Free Money</option>
+          <option value="especes">Espèces</option>
+          <option value="virement">Virement</option>
+        </select>
+      </div>
+
+      <div class="champ">
+        <label>Référence (optionnel)</label>
+        <input
+          type="text"
+          [(ngModel)]="reference"
+          name="reference"
+          placeholder="N° de transaction"
+        />
+      </div>
+
+      @if (erreurModale()) {
+        <div class="alerte">{{ erreurModale() }}</div>
+      }
+
+      <div class="modale-actions">
+        <button class="btn-annuler" (click)="fermerModale()">Annuler</button>
+        <button class="btn-confirmer" (click)="enregistrer()" [disabled]="envoi()">
+          {{ envoi() ? 'Enregistrement…' : 'Enregistrer le paiement' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

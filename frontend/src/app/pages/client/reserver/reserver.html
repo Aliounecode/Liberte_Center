@@ -1,0 +1,119 @@
+@if (chargement()) {
+  <div class="state">Chargement…</div>
+}
+
+@if (!chargement() && espace(); as e) {
+  <a routerLink="/app/espaces" class="back">← Retour aux espaces</a>
+
+  <div class="reserver-grid">
+    <!-- Colonne gauche : infos espace -->
+    <div class="espace-info">
+      <div class="ic">🏢</div>
+      <h1>{{ e.nom }}</h1>
+      <p class="type">{{ e.type }}</p>
+      <p class="desc">{{ e.description }}</p>
+      <div class="info-list">
+        <div class="info-item">
+          <span>Capacité</span><b>{{ e.capacite }} places</b>
+        </div>
+        <div class="info-item">
+          <span>Prix / jour</span><b>{{ e.prix_jour | number }} F</b>
+        </div>
+        @if (e.prix_mois) {
+          <div class="info-item">
+            <span>Prix / mois</span><b>{{ e.prix_mois | number }} F</b>
+          </div>
+        }
+        @if (e.equipements) {
+          <div class="info-item">
+            <span>Équipements</span><b>{{ e.equipements }}</b>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Colonne droite : formulaire -->
+    <div class="form-resa">
+      @if (succes()) {
+        <div class="succes">
+          <div class="check-ic">✓</div>
+          <h2>Réservation envoyée !</h2>
+          <p>Votre demande est en attente de validation. Redirection en cours…</p>
+        </div>
+      } @else {
+        <h2>Réserver cet espace</h2>
+
+        <div class="type-toggle">
+          <button
+            [class.actif]="typeLocation() === 'demi_journee'"
+            (click)="changerType('demi_journee')"
+            [disabled]="!e.prix_demi_journee"
+          >
+            Demi-journée
+          </button>
+          <button [class.actif]="typeLocation() === 'journee'" (click)="changerType('journee')">
+            Journée
+          </button>
+          <button
+            [class.actif]="typeLocation() === 'mois'"
+            (click)="changerType('mois')"
+            [disabled]="!e.prix_mois"
+          >
+            Au mois
+          </button>
+        </div>
+
+        <div class="champ">
+          <label>Date de début</label>
+          <input type="date" [(ngModel)]="dateDebut" [min]="aujourdhui" />
+        </div>
+        <div class="champ">
+          <label>Date de fin</label>
+          <input type="date" [(ngModel)]="dateFin" [min]="dateDebut || aujourdhui" />
+        </div>
+
+        @if (erreur()) {
+          <div class="alerte">{{ erreur() }}</div>
+        }
+
+        @if (montantTotal() > 0) {
+          <div class="recap">
+            <div class="recap-row">
+              <span>Durée</span>
+              <b
+                >{{ duree() }}
+                {{
+                  typeLocation() === 'mois'
+                    ? 'mois'
+                    : typeLocation() === 'demi_journee'
+                      ? 'demi-journée(s)'
+                      : 'jour(s)'
+                }}</b
+              >
+            </div>
+            <div class="recap-row">
+              <span>Montant total</span>
+              <b>{{ montantTotal() | number }} F</b>
+            </div>
+            @if (paiementTotal()) {
+              <div class="recap-row acompte">
+                <span>À régler en totalité</span>
+                <b>{{ montantTotal() | number }} F</b>
+              </div>
+            } @else {
+              <div class="recap-row acompte">
+                <span>Acompte à verser (60%)</span>
+                <b>{{ acompte() | number }} F</b>
+              </div>
+            }
+          </div>
+        }
+
+        <button class="btn-confirmer" (click)="reserver()" [disabled]="envoi()">
+          {{ envoi() ? 'Envoi…' : 'Confirmer la réservation' }} <span class="arrow">→</span>
+        </button>
+        <p class="note">Votre réservation sera validée par un gestionnaire.</p>
+      }
+    </div>
+  </div>
+}

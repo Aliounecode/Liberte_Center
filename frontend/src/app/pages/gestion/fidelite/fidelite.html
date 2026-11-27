@@ -1,0 +1,57 @@
+<div class="head">
+  <span class="tag">Envol Rewards</span>
+  <h1 style="color: rgba(246, 241, 231, 0.85)">Fidélité clients</h1>
+  <p style="color: rgba(246, 241, 231, 0.85)">
+    Suivez l'engagement de votre communauté et récompensez vos meilleurs membres.
+  </p>
+</div>
+
+@if (chargement()) {
+  <div class="state">Chargement…</div>
+}
+@if (erreur()) {
+  <div class="state erreur">{{ erreur() }}</div>
+}
+
+@if (!chargement() && !erreur()) {
+  <!-- Chiffres clés -->
+  <div class="cles">
+    <div class="cle">
+      <span class="cle-val">{{ totalMembres() }}</span>
+      <span class="cle-label">Membres au total</span>
+    </div>
+    <div class="cle">
+      <span class="cle-val">🥇 {{ ambassadeurs() }}</span>
+      <span class="cle-label">Ambassadeurs</span>
+    </div>
+    <div class="cle">
+      <span class="cle-val">🥈 {{ fideles() }}</span>
+      <span class="cle-label">Fidèles</span>
+    </div>
+  </div>
+
+  <!-- Classement -->
+  @if (clients().length === 0) {
+    <div class="vide">Aucun client inscrit pour le moment.</div>
+  } @else {
+    <div class="classement">
+      <div class="cl-head">
+        <span>Rang</span>
+        <span>Client</span>
+        <span>Niveau</span>
+        <span>Points</span>
+      </div>
+      @for (c of clients(); track c.id_utilisateur; let i = $index) {
+        <div class="cl-row" [class.podium]="i < 3">
+          <span class="cl-rang">{{ rang(i) }}</span>
+          <span class="cl-nom">
+            <span class="ava">{{ c.prenom.charAt(0) }}</span>
+            {{ c.prenom }} {{ c.nom }}
+          </span>
+          <span class="cl-niveau">{{ iconeNiveau(c.niveau) }} {{ c.niveau }}</span>
+          <span class="cl-points">{{ c.points }} pts</span>
+        </div>
+      }
+    </div>
+  }
+}

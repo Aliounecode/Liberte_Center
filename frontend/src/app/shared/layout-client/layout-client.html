@@ -1,0 +1,25 @@
+<div class="layout">
+  <nav class="topnav">
+    <div class="nav-inner">
+      <div class="logo"><span class="dot"></span>Liberté&nbsp;Center&nbsp; Hub</div>
+
+      <div class="nav-links">
+        <a routerLink="/app/espaces" routerLinkActive="actif">Espaces</a>
+        <a routerLink="/app/mes-reservations" routerLinkActive="actif">Mes réservations</a>
+        <a routerLink="/app/fidelite" routerLinkActive="actif">Fidélité</a>
+      </div>
+      <app-date-jour></app-date-jour>
+      <div class="nav-user">
+        <div class="user-chip">
+          <span class="ava">{{ auth.utilisateur()?.prenom?.charAt(0) }}</span>
+          <span class="uname">{{ auth.utilisateur()?.prenom }}</span>
+        </div>
+        <button class="btn-out" (click)="deconnexion()">Déconnexion</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

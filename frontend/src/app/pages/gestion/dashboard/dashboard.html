@@ -1,0 +1,72 @@
+<div class="head">
+  <div>
+    <span class="tag">Vue d'ensemble</span>
+    <h1 style="color: rgba(246, 241, 231, 0.85)">Bonjour, {{ auth.utilisateur()?.prenom }} 👋</h1>
+    <p style="color: rgba(246, 241, 231, 0.85)">Voici l'activité de Liberté Center aujourd'hui.</p>
+  </div>
+</div>
+
+@if (chargement()) {
+  <div class="state">Chargement des statistiques…</div>
+}
+
+@if (erreur()) {
+  <div class="state erreur">{{ erreur() }}</div>
+}
+
+@if (stats(); as s) {
+  <!-- KPIs principaux -->
+  <div class="kpi-grid">
+    <div class="kpi kpi-accent">
+      <span class="kpi-label">Réservations en attente</span>
+      <span class="kpi-val">{{ s.reservations_en_attente }}</span>
+      <span class="kpi-sub">à valider</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Réservations validées</span>
+      <span class="kpi-val">{{ s.reservations_validees }}</span>
+      <span class="kpi-sub">en cours</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Revenus réservations</span>
+      <span class="kpi-val">{{ s.revenus_reservations | number }}<small> F</small></span>
+      <span class="kpi-sub">paiements confirmés</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label">Clients inscrits</span>
+      <span class="kpi-val">{{ s.total_clients }}</span>
+      <span class="kpi-sub">au total</span>
+    </div>
+  </div>
+
+  <!-- Deux blocs : espaces + restaurant -->
+  <div class="blocs">
+    <div class="bloc">
+      <h3>Espaces</h3>
+      <div class="bloc-row">
+        <span>Espaces disponibles</span>
+        <b>{{ s.espaces_disponibles }} / {{ s.total_espaces }}</b>
+      </div>
+      <div class="barre">
+        <div
+          class="barre-fill"
+          [style.width.%]="(s.espaces_disponibles / s.total_espaces) * 100"
+        ></div>
+      </div>
+    </div>
+
+    <div class="bloc bloc-resto">
+      <h3>Café L'Envol — aujourd'hui</h3>
+      <div class="resto-stats">
+        <div>
+          <span class="rs-val">{{ s.commandes_du_jour }}</span>
+          <span class="rs-lab">commandes</span>
+        </div>
+        <div>
+          <span class="rs-val">{{ s.revenus_restaurant_du_jour | number }}<small> F</small></span>
+          <span class="rs-lab">chiffre d'affaires</span>
+        </div>
+      </div>
+    </div>
+  </div>
+}

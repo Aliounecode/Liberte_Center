@@ -1,0 +1,159 @@
+<div class="head-row">
+  <div class="head">
+    <span class="tag">Gestion</span>
+    <h1 style="color: rgba(246, 241, 231, 0.85)">Réservations</h1>
+    <p style="color: rgba(246, 241, 231, 0.85)">
+      Validez les demandes ou créez une réservation au comptoir.
+    </p>
+  </div>
+  <button class="btn-comptoir" (click)="ouvrirModale()">+ Nouvelle réservation</button>
+</div>
+
+<div class="tabs">
+  <button [class.actif]="filtre() === 'en_attente'" (click)="changerFiltre('en_attente')">
+    En attente <span class="badge-count">{{ compteurs().en_attente }}</span>
+  </button>
+  <button [class.actif]="filtre() === 'validee'" (click)="changerFiltre('validee')">
+    Validées <span class="badge-count">{{ compteurs().validee }}</span>
+  </button>
+  <button [class.actif]="filtre() === 'annulee'" (click)="changerFiltre('annulee')">
+    Annulées <span class="badge-count">{{ compteurs().annulee }}</span>
+  </button>
+  <button [class.actif]="filtre() === 'tous'" (click)="changerFiltre('tous')">
+    Toutes <span class="badge-count">{{ compteurs().tous }}</span>
+  </button>
+</div>
+
+@if (chargement()) {
+  <div class="state">Chargement…</div>
+}
+@if (erreur()) {
+  <div class="state erreur">{{ erreur() }}</div>
+}
+
+@if (!chargement() && !erreur()) {
+  @if (filtrees().length === 0) {
+    <div class="vide">Aucune réservation dans cette catégorie.</div>
+  } @else {
+    <div class="liste">
+      @for (resa of filtrees(); track resa.id_reservation) {
+        <div class="resa-card">
+          <div class="resa-id">#{{ resa.id_reservation }}</div>
+
+          <div class="resa-main">
+            <div class="resa-espaces">
+              @for (e of resa.espaces; track e.id_espace) {
+                <span class="esp">{{ e.nom }}</span>
+              }
+            </div>
+            <div class="resa-client">👤 {{ nomClient(resa) }}</div>
+            <div class="resa-dates">
+              {{ resa.date_debut | date: 'dd MMM yyyy' }} →
+              {{ resa.date_fin | date: 'dd MMM yyyy' }}
+              <span class="type-pill">{{ libelleType(resa.type_location) }}</span>
+            </div>
+            @if (resa.statut === 'validee' && resa.gestionnaire_nom) {
+              <div class="resa-valideur">✓ Validée par {{ resa.gestionnaire_nom }}</div>
+            }
+          </div>
+
+          <div class="resa-montant">
+            <b>{{ resa.montant_total | number }} F</b>
+            @if (resa.montant_acompte && resa.type_location !== 'demi_journee') {
+              <span class="sub">Acompte : {{ resa.montant_acompte | number }} F</span>
+            }
+          </div>
+
+          <span class="statut" [attr.data-statut]="resa.statut">{{
+            libelleStatut(resa.statut)
+          }}</span>
+
+          <div class="actions">
+            @if (resa.statut === 'en_attente') {
+              <button
+                class="btn-valider"
+                (click)="valider(resa.id_reservation)"
+                [disabled]="actionEnCours() === resa.id_reservation"
+              >
+                ✓ Valider
+              </button>
+              <button
+                class="btn-refuser"
+                (click)="annuler(resa.id_reservation)"
+                [disabled]="actionEnCours() === resa.id_reservation"
+              >
+                Refuser
+              </button>
+            }
+            @if (resa.statut === 'validee') {
+              <button class="btn-facture-r" (click)="genererFacture(resa)">📄 Facture</button>
+              <button
+                class="btn-refuser"
+                (click)="confirmerAnnulation(resa.id_reservation)"
+                [disabled]="actionEnCours() === resa.id_reservation"
+              >
+                Annuler
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+}
+
+@if (modaleOuverte()) {
+  <div class="overlay" (click)="fermerModale()">
+    <div class="modale" (click)="$event.stopPropagation()">
+      <h2>Nouvelle réservation (comptoir)</h2>
+      <p class="modale-sub">Pour un client qui se présente sur place.</p>
+
+      <div class="champ">
+        <label>Nom du client</label>
+        <input type="text" [(ngModel)]="f.client_nom" placeholder="Awa Sow" />
+      </div>
+      <div class="champ">
+        <label>Téléphone (optionnel)</label>
+        <input type="tel" [(ngModel)]="f.client_telephone" placeholder="+221 77 000 00 00" />
+      </div>
+      <div class="champ">
+        <label>Espace</label>
+        <select [(ngModel)]="f.id_espace">
+          <option [ngValue]="0" disabled>Choisir un espace</option>
+          @for (e of espaces(); track e.id_espace) {
+            <option [ngValue]="e.id_espace">{{ e.nom }}</option>
+          }
+        </select>
+      </div>
+      <div class="champ">
+        <label>Type de location</label>
+        <select [(ngModel)]="f.type_location">
+          <option value="demi_journee">Demi-journée</option>
+          <option value="journee">Journée</option>
+          <option value="mois">Mensuel</option>
+        </select>
+      </div>
+      <div class="champ-row">
+        <div class="champ">
+          <label>Date début</label>
+          <input type="date" [(ngModel)]="f.date_debut" [min]="aujourdhui" />
+        </div>
+        <div class="champ">
+          <label>Date fin</label>
+          <input type="date" [(ngModel)]="f.date_fin" [min]="f.date_debut || aujourdhui" />
+        </div>
+      </div>
+
+      @if (erreurModale()) {
+        <div class="alerte">{{ erreurModale() }}</div>
+      }
+
+      <div class="modale-actions">
+        <button class="btn-annuler" (click)="fermerModale()">Annuler</button>
+        <button class="btn-confirmer" (click)="creerComptoir()" [disabled]="envoi()">
+          {{ envoi() ? 'Création…' : 'Créer la réservation' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

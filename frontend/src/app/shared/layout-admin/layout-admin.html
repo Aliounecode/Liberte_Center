@@ -1,0 +1,27 @@
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-logo"><span class="dot"></span><span>Administration</span></div>
+    <app-date-jour class="date"></app-date-jour>
+
+    <nav class="side-nav">
+      <span class="nav-section">Système</span>
+      <a routerLink="/admin/utilisateurs" routerLinkActive="actif"
+        ><span class="ic">👥</span> Utilisateurs
+      </a>
+      <a routerLink="/admin/logs" routerLinkActive="actif"
+        ><span class="ic">📜</span> Journal d'audit</a
+      >
+    </nav>
+    <div class="side-bottom">
+      <div class="user-chip">
+        <span class="ava">{{ auth.utilisateur()?.prenom?.charAt(0) }}</span>
+        <div class="u-info">
+          <span class="u-name">{{ auth.utilisateur()?.prenom }}</span>
+          <span class="u-role">Administrateur</span>
+        </div>
+      </div>
+      <button class="btn-out" (click)="deconnexion()">Déconnexion</button>
+    </div>
+  </aside>
+  <main class="main"><router-outlet></router-outlet></main>
+</div>

@@ -1,0 +1,87 @@
+:host {
+  display: block;
+}
+.head {
+  margin-bottom: 32px;
+}
+.head .tag {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--color-terracotta);
+  display: block;
+  margin-bottom: 8px;
+}
+.head h1 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin: 0 0 6px;
+}
+.head p {
+  color: var(--color-ink-soft);
+  font-size: 16px;
+  margin: 0;
+}
+.state {
+  padding: 50px;
+  text-align: center;
+  color: var(--color-ink-soft);
+}
+.state.erreur {
+  color: var(--color-terracotta-dk);
+}
+.vide {
+  padding: 50px;
+  text-align: center;
+  color: var(--color-ink-soft);
+  background: var(--color-cream);
+  border-radius: 16px;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+}
+.log-item {
+  display: flex;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(26, 23, 20, 0.07);
+}
+.log-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--color-cream);
+  border: 1px solid rgba(26, 23, 20, 0.1);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+.log-body {
+  flex: 1;
+}
+.log-action {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--color-ink);
+  margin-bottom: 4px;
+}
+.log-meta {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+.log-auteur {
+  font-weight: 600;
+  color: var(--color-terracotta);
+}
+.log-date::before {
+  content: '·';
+  margin-right: 12px;
+}

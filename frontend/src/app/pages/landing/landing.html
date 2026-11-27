@@ -1,0 +1,124 @@
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="logo"><span class="dot"></span>Liberté&nbsp;Center Hub</div>
+    <div class="nav-actions">
+      <button class="btn-ghost" (click)="versConnexion()">Se connecter</button>
+      <button class="btn-primary" (click)="versConnexion()">
+        Réserver <span class="arrow">→</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-content">
+    <div class="eyebrow">
+      <span class="pin">Dakar</span> Espace de coworking nouvelle génération
+    </div>
+    <h1>L'espace où le<br />travail <span class="serif-it">respire</span>.</h1>
+    <p class="lead">
+      Réservez un bureau, une salle de réunion ou un open space en quelques secondes. Travaillez,
+      créez, connectez — et savourez un café au Café L'Envol.
+    </p>
+    <div class="hero-cta">
+      <button class="btn-primary btn-lg" (click)="versConnexion()">
+        Réserver un espace <span class="arrow">→</span>
+      </button>
+      <a href="#espaces" class="btn-link">Découvrir nos espaces ↓</a>
+    </div>
+  </div>
+</header>
+
+<!-- ESPACES -->
+<section id="espaces" class="section">
+  <div class="sec-head">
+    <span class="tag">Nos espaces</span>
+    <h2>Un lieu pour chaque façon de travailler.</h2>
+    <p>
+      Du bureau privé pour vous concentrer à la salle de conférence pour rassembler vos équipes —
+      choisissez l'espace qui épouse votre rythme.
+    </p>
+  </div>
+
+  @if (chargement()) {
+    <div class="state">Chargement des espaces…</div>
+  } @else if (espaces().length === 0) {
+    <div class="state">Nos espaces seront bientôt disponibles. Revenez vite !</div>
+  } @else {
+    <div class="grid">
+      @for (espace of espaces(); track espace.id_espace) {
+        <div class="card">
+          <!-- Photo OU fallback dégradé -->
+          <div class="card-visual">
+            @if (espace.photo_url) {
+              <img [src]="espace.photo_url" [alt]="espace.nom" class="card-img" />
+            } @else {
+              <div class="card-fallback">
+                <span>{{ icone(espace.type) }}</span>
+              </div>
+            }
+            <span class="card-type">{{ espace.type }}</span>
+          </div>
+
+          <div class="card-body">
+            <h3>{{ espace.nom }}</h3>
+            <p class="card-desc">
+              {{
+                espace.description || 'Un espace pensé pour votre confort et votre productivité.'
+              }}
+            </p>
+
+            @if (espace.equipements) {
+              <div class="card-equip">{{ espace.equipements }}</div>
+            }
+
+            <div class="card-foot">
+              <div class="card-prix">
+                <b>{{ espace.prix_jour | number }} F</b><span> / jour</span>
+                @if (espace.prix_mois) {
+                  <div class="prix-sec">{{ espace.prix_mois | number }} F / mois</div>
+                }
+              </div>
+              <button class="btn-reserver" (click)="versConnexion()">Réserver →</button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<!-- CAFÉ L'ENVOL -->
+<section class="resto">
+  <div class="resto-inner">
+    <span class="tag" style="color: var(--color-ochre)">Café L'Envol</span>
+    <h2>Une pause qui donne des ailes.</h2>
+    <p>
+      Café Touba, thé à la menthe, bissap maison, sandwichs et pâtisseries — rechargez vos batteries
+      sans quitter votre espace de travail.
+    </p>
+  </div>
+</section>
+
+<!-- CTA FINAL -->
+<section class="cta">
+  <div class="cta-inner">
+    <h2>Prêt à rejoindre le <span class="serif-it">mouvement</span> ?</h2>
+    <p>
+      Créez votre compte en moins d'une minute et réservez votre premier espace dès aujourd'hui.
+    </p>
+    <button class="btn-primary btn-lg" (click)="versConnexion()">
+      Créer mon compte <span class="arrow">→</span>
+    </button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="logo"><span class="dot"></span>Liberté&nbsp;Center</div>
+    <p>© 2026 Liberté Center Hub — Dakar, Sénégal</p>
+  </div>
+</footer>

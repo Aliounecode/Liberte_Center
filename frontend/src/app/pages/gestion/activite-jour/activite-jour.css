@@ -1,0 +1,218 @@
+:host {
+  display: block;
+}
+.head {
+  margin-bottom: 24px;
+}
+.head .tag {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 17px;
+  color: var(--color-terracotta);
+  display: block;
+  margin-bottom: 8px;
+}
+.head h1 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin: 0 0 6px;
+}
+.head p {
+  color: var(--color-ink-soft);
+  font-size: 16px;
+  margin: 0;
+}
+
+.recherche {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin-bottom: 28px;
+  background: var(--color-cream);
+  border: 1px solid rgba(26, 23, 20, 0.1);
+  border-radius: 16px;
+  padding: 20px;
+}
+.champ-date {
+  flex: 1;
+  max-width: 260px;
+}
+.champ-date label {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  margin-bottom: 7px;
+}
+.champ-date input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(26, 23, 20, 0.12);
+  border-radius: 11px;
+  background: #fff;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  color: var(--color-ink);
+  outline: none;
+}
+.champ-date input:focus {
+  border-color: var(--color-terracotta);
+  box-shadow: 0 0 0 4px rgba(199, 92, 51, 0.12);
+}
+.btn-rechercher {
+  background: var(--color-ink);
+  color: var(--color-ivory);
+  border: none;
+  border-radius: 100px;
+  padding: 13px 28px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.btn-rechercher:hover:not(:disabled) {
+  background: var(--color-terracotta);
+}
+.btn-rechercher:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.state.erreur {
+  padding: 20px;
+  text-align: center;
+  color: var(--color-terracotta-dk);
+  background: var(--color-cream);
+  border-radius: 12px;
+}
+
+.synthese {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.syn-card {
+  background: var(--color-cream);
+  border: 1px solid rgba(26, 23, 20, 0.1);
+  border-radius: 16px;
+  padding: 22px;
+  text-align: center;
+}
+.syn-card.accent {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+}
+.syn-val {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 600;
+  display: block;
+  margin-bottom: 4px;
+}
+.syn-card.accent .syn-val {
+  color: var(--color-ochre);
+}
+.syn-label {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+.syn-card.accent .syn-label {
+  color: rgba(246, 241, 231, 0.7);
+}
+
+.colonnes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.colonne {
+  background: var(--color-cream);
+  border: 1px solid rgba(26, 23, 20, 0.1);
+  border-radius: 18px;
+  padding: 24px;
+}
+.colonne h3 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 18px;
+}
+.vide-mini {
+  padding: 30px;
+  text-align: center;
+  color: var(--color-ink-soft);
+  font-size: 14px;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(26, 23, 20, 0.07);
+}
+.item:last-child {
+  border-bottom: none;
+}
+.item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.item-titre {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+}
+.item-sub {
+  font-size: 12.5px;
+  color: var(--color-ink-soft);
+  text-transform: capitalize;
+}
+.item-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+.item-montant {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+}
+.item-montant.vert {
+  color: var(--color-forest);
+}
+.statut {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 100px;
+}
+.statut[data-statut='en_attente'] {
+  background: rgba(217, 154, 58, 0.16);
+  color: #9a6a12;
+}
+.statut[data-statut='validee'] {
+  background: rgba(47, 93, 79, 0.14);
+  color: var(--color-forest);
+}
+.statut[data-statut='annulee'] {
+  background: rgba(199, 92, 51, 0.14);
+  color: var(--color-terracotta-dk);
+}
+.statut[data-statut='terminee'] {
+  background: rgba(26, 23, 20, 0.1);
+  color: var(--color-ink-soft);
+}
+
+@media (max-width: 860px) {
+  .synthese,
+  .colonnes {
+    grid-template-columns: 1fr;
+  }
+}

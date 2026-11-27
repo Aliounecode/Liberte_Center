@@ -1,0 +1,238 @@
+<div class="shell">
+  <!-- ===== GAUCHE : FORMULAIRE ===== -->
+  <div class="form-side">
+    <div class="top-bar">
+      <div class="logo"><span class="dot"></span>Liberté&nbsp;Center Hub</div>
+
+      <a routerLink="/" class="back">← Retour au site</a>
+    </div>
+
+    <div class="form-box">
+      <!-- Message d'erreur -->
+      @if (erreur()) {
+        <div class="alerte">{{ erreur() }}</div>
+      }
+
+      <!-- CONNEXION -->
+      @if (mode() === 'login') {
+        <div class="pane">
+          <div class="form-head">
+            <span class="tag">Bon retour</span>
+            <h1>Connexion</h1>
+            <p>Accédez à votre espace et gérez vos réservations.</p>
+          </div>
+
+          <div class="field">
+            <label>Adresse e-mail</label>
+            <input
+              class="inp"
+              type="email"
+              [(ngModel)]="loginEmail"
+              placeholder="vous@exemple.sn"
+            />
+          </div>
+          <div class="field">
+            <label>Mot de passe</label>
+            <div class="pwd-wrap">
+              <input
+                class="inp"
+                [type]="afficherMdp() ? 'text' : 'password'"
+                [(ngModel)]="loginMdp"
+                placeholder="••••••••"
+              />
+              <button class="pwd-toggle" type="button" (click)="toggleMdp()">
+                {{ afficherMdp() ? '🙈' : '👁' }}
+              </button>
+            </div>
+          </div>
+
+          <button class="btn-submit" (click)="seConnecter()" [disabled]="chargement()">
+            {{ chargement() ? 'Connexion...' : 'Se connecter' }} <span class="arrow">→</span>
+          </button>
+          <div class="divider">ou continuer avec</div>
+          <div class="socials">
+            <button type="button" class="soc" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24">
+                <path
+                  fill="#EA4335"
+                  d="M12 5c1.6 0 3 .55 4.1 1.6L19 3.8C17.1 2 14.7 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.3 2.6C5.8 7.1 8.6 5 12 5z"
+                />
+                <path
+                  fill="#4285F4"
+                  d="M23 12.3c0-.8-.1-1.4-.2-2H12v3.8h6.2c-.1 1-.8 2.5-2.3 3.5l3.2 2.5c1.9-1.8 3-4.4 3-7.8z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2L1.6 7.4C.9 8.8.5 10.4.5 12s.4 3.2 1.1 4.6L5 14z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 23c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-3.4 0-6.2-2.1-7.1-5l-3.3 2.6C3.5 20.4 7.4 23 12 23z"
+                />
+              </svg>
+              Google
+              <span class="soon">bientôt</span>
+            </button>
+            <button type="button" class="soc" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2">
+                <path
+                  d="M24 12c0-6.6-5.4-12-12-12S0 5.4 0 12c0 6 4.4 11 10.1 11.9v-8.4H7.1V12h3v-2.7c0-3 1.8-4.6 4.5-4.6 1.3 0 2.6.2 2.6.2v2.9h-1.5c-1.5 0-1.9.9-1.9 1.8V12h3.3l-.5 3.5h-2.8v8.4C19.6 23 24 18 24 12z"
+                />
+              </svg>
+              Facebook
+              <span class="soon">bientôt</span>
+            </button>
+          </div>
+
+          <div class="switch-line">
+            Pas encore de compte ?
+            <button (click)="basculer('register')">Créer un compte</button>
+          </div>
+        </div>
+      }
+
+      <!-- INSCRIPTION -->
+      @if (mode() === 'register') {
+        <div class="pane">
+          <div class="form-head">
+            <span class="tag">Rejoignez-nous</span>
+            <h1>Créer un compte</h1>
+            <p>Réservez votre premier espace en moins d'une minute.</p>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label>Prénom</label>
+              <input class="inp" type="text" [(ngModel)]="regPrenom" placeholder="Alioune" />
+            </div>
+            <div class="field">
+              <label>Nom</label>
+              <input class="inp" type="text" [(ngModel)]="regNom" placeholder="Diop" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Adresse e-mail</label>
+            <input class="inp" type="email" [(ngModel)]="regEmail" placeholder="vous@exemple.sn" />
+          </div>
+          <div class="field">
+            <label>Téléphone</label>
+            <input class="inp" type="tel" [(ngModel)]="regTel" placeholder="+221 77 000 00 00" />
+          </div>
+          <div class="field">
+            <label>Mot de passe</label>
+            <div class="pwd-wrap">
+              <input
+                class="inp"
+                [type]="afficherMdp() ? 'text' : 'password'"
+                [(ngModel)]="regMdp"
+                placeholder="••••••••"
+              />
+              <button class="pwd-toggle" type="button" (click)="toggleMdp()">
+                {{ afficherMdp() ? '🙈' : '👁' }}
+              </button>
+            </div>
+          </div>
+
+          <button class="btn-submit" (click)="sInscrire()" [disabled]="chargement()">
+            {{ chargement() ? 'Création...' : 'Créer mon compte' }} <span class="arrow">→</span>
+          </button>
+          <div class="divider">ou continuer avec</div>
+          <div class="socials">
+            <button type="button" class="soc" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24">
+                <path
+                  fill="#EA4335"
+                  d="M12 5c1.6 0 3 .55 4.1 1.6L19 3.8C17.1 2 14.7 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.3 2.6C5.8 7.1 8.6 5 12 5z"
+                />
+                <path
+                  fill="#4285F4"
+                  d="M23 12.3c0-.8-.1-1.4-.2-2H12v3.8h6.2c-.1 1-.8 2.5-2.3 3.5l3.2 2.5c1.9-1.8 3-4.4 3-7.8z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2L1.6 7.4C.9 8.8.5 10.4.5 12s.4 3.2 1.1 4.6L5 14z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 23c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-3.4 0-6.2-2.1-7.1-5l-3.3 2.6C3.5 20.4 7.4 23 12 23z"
+                />
+              </svg>
+              Google
+              <span class="soon">bientôt</span>
+            </button>
+            <button type="button" class="soc" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2">
+                <path
+                  d="M24 12c0-6.6-5.4-12-12-12S0 5.4 0 12c0 6 4.4 11 10.1 11.9v-8.4H7.1V12h3v-2.7c0-3 1.8-4.6 4.5-4.6 1.3 0 2.6.2 2.6.2v2.9h-1.5c-1.5 0-1.9.9-1.9 1.8V12h3.3l-.5 3.5h-2.8v8.4C19.6 23 24 18 24 12z"
+                />
+              </svg>
+              Facebook
+              <span class="soon">bientôt</span>
+            </button>
+          </div>
+
+          <div class="switch-line">
+            Déjà inscrit ?
+            <button (click)="basculer('login')">Se connecter</button>
+          </div>
+        </div>
+      }
+    </div>
+    <div></div>
+  </div>
+
+  <!-- ===== DROITE : VISUEL ===== -->
+  <div class="visual-side">
+    <div class="visual-bg">
+      <div class="v-blob v-blob-1"></div>
+      <div class="v-blob v-blob-2"></div>
+      <div class="v-blob v-blob-3"></div>
+    </div>
+    <div class="v-top">
+      <div class="v-badge"><span class="pin"></span>7 espaces · Dakar</div>
+    </div>
+    <div class="v-center">
+      <div class="v-quote">
+        @if (mode() === 'login') {
+          L'espace où le travail <span class="serif-it">respire</span>, où les idées prennent leur
+          <span class="serif-it">envol</span>.
+        } @else {
+          Votre prochaine grande idée commence par un <span class="serif-it">espace</span> à votre
+          image.
+        }
+      </div>
+      <div class="v-cards">
+        <div class="v-card">
+          <div class="vc-ic">🪑</div>
+          <div>
+            <div class="vc-t">Bureaux & open space</div>
+            <div class="vc-s">Trouvez votre place idéale</div>
+          </div>
+        </div>
+        <div class="v-card">
+          <div class="vc-ic">⚡</div>
+          <div>
+            <div class="vc-t">Réservation en 60s</div>
+            <div class="vc-s">Wave, Orange Money, Free Money</div>
+          </div>
+        </div>
+        <div class="v-card">
+          <div class="vc-ic">☕</div>
+          <div>
+            <div class="vc-t">Café L'Envol inclus</div>
+            <div class="vc-s">Une pause qui donne des ailes</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="v-bot">
+      <div class="v-avatars">
+        <span class="va1">A</span><span class="va2">F</span><span class="va3">M</span
+        ><span class="va4">+</span>
+      </div>
+      <div class="vb-t">
+        Rejoignez la communauté de<br /><b>professionnels qui travaillent autrement.</b>
+      </div>
+    </div>
+  </div>
+</div>

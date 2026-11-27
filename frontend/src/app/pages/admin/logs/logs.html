@@ -1,0 +1,33 @@
+<div class="head">
+  <span class="tag">Système</span>
+  <h1>Journal d'audit</h1>
+  <p>Historique des actions sensibles effectuées dans le système.</p>
+</div>
+
+@if (chargement()) {
+  <div class="state">Chargement…</div>
+}
+@if (erreur()) {
+  <div class="state erreur">{{ erreur() }}</div>
+}
+
+@if (!chargement() && !erreur()) {
+  @if (logs().length === 0) {
+    <div class="vide">Aucune action enregistrée pour le moment.</div>
+  } @else {
+    <div class="timeline">
+      @for (log of logs(); track log.id_log) {
+        <div class="log-item">
+          <div class="log-ic">{{ icone(log.action) }}</div>
+          <div class="log-body">
+            <div class="log-action">{{ log.details || log.action }}</div>
+            <div class="log-meta">
+              <span class="log-auteur">{{ log.nom_utilisateur || 'Système' }}</span>
+              <span class="log-date">{{ log.date_action | date: 'dd MMM yyyy à HH:mm' }}</span>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

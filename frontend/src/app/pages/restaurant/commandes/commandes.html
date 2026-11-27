@@ -1,0 +1,83 @@
+<div class="wrap">
+  <div class="head">
+    <h1>Commandes</h1>
+    <p>Suivez et faites avancer les commandes du Café L'Envol.</p>
+  </div>
+
+  <div class="tabs">
+    <button [class.actif]="filtre() === 'actives'" (click)="filtre.set('actives')">En cours</button>
+    <button [class.actif]="filtre() === 'servie'" (click)="filtre.set('servie')">Servies</button>
+    <button [class.actif]="filtre() === 'annulee'" (click)="filtre.set('annulee')">Annulées</button>
+    <button [class.actif]="filtre() === 'toutes'" (click)="filtre.set('toutes')">Toutes</button>
+  </div>
+
+  @if (chargement()) {
+    <div class="state">Chargement…</div>
+  }
+  @if (erreur()) {
+    <div class="state erreur">{{ erreur() }}</div>
+  }
+
+  @if (!chargement() && !erreur()) {
+    @if (filtrees().length === 0) {
+      <div class="vide">Aucune commande dans cette catégorie.</div>
+    } @else {
+      <div class="grille">
+        @for (cmd of filtrees(); track cmd.id_commande) {
+          <div class="cmd-card" [attr.data-statut]="cmd.statut">
+            <div class="cmd-top">
+              <span class="cmd-id">#{{ cmd.id_commande }}</span>
+              <span class="cmd-heure">{{ cmd.date_commande | date: 'HH:mm' }}</span>
+              <span class="cmd-statut" [attr.data-statut]="cmd.statut">{{
+                libelleStatut(cmd.statut)
+              }}</span>
+            </div>
+            <div class="cmd-lignes">
+              @for (l of cmd.lignes; track l.id_produit) {
+                <div class="cmd-ligne">
+                  <span class="q">{{ l.quantite }}×</span> {{ l.nom_produit }}
+                </div>
+              }
+            </div>
+            @if (cmd.client_nom) {
+              <div class="cmd-client">👤 {{ cmd.client_nom }}</div>
+            }
+            @if (cmd.vendeur_nom) {
+              <div class="cmd-vendeur">Servi par {{ cmd.vendeur_nom }}</div>
+            }
+            <div class="cmd-total">{{ cmd.montant_total | number }} F</div>
+            @if (cmd.statut === 'en_preparation' || cmd.statut === 'prete') {
+              <div class="cmd-actions">
+                @if (cmd.statut === 'en_preparation') {
+                  <button
+                    class="btn-prete"
+                    (click)="changerStatut(cmd.id_commande, 'prete')"
+                    [disabled]="actionEnCours() === cmd.id_commande"
+                  >
+                    Marquer prête
+                  </button>
+                }
+                @if (cmd.statut === 'prete') {
+                  <button
+                    class="btn-servie"
+                    (click)="changerStatut(cmd.id_commande, 'servie')"
+                    [disabled]="actionEnCours() === cmd.id_commande"
+                  >
+                    Marquer servie
+                  </button>
+                }
+                <button
+                  class="btn-annuler"
+                  (click)="changerStatut(cmd.id_commande, 'annulee')"
+                  [disabled]="actionEnCours() === cmd.id_commande"
+                >
+                  Annuler
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

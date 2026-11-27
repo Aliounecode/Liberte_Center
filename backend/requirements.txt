@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+psycopg[binary]
+psycopg-pool
+python-jose[cryptography]
+bcrypt
+python-multipart
+pydantic
+pydantic-settings
+python-dotenv
+email-validator

@@ -1,0 +1,92 @@
+<div class="page-head">
+  <span class="tag">Envol Rewards</span>
+  <h1>Mon <span class="serif-it">programme</span> de fidélité</h1>
+  <p>Gagnez des points à chaque réservation et débloquez des avantages.</p>
+</div>
+
+@if (chargement()) {
+  <div class="state">Chargement…</div>
+}
+@if (erreur()) {
+  <div class="state erreur">{{ erreur() }}</div>
+}
+
+@if (data(); as d) {
+  <!-- Carte principale : niveau + points -->
+  <div class="carte-niveau" [attr.data-niveau]="d.niveau.cle">
+    <div class="cn-top">
+      <div class="cn-badge">{{ iconeNiveau(d.niveau.cle) }}</div>
+      <div class="cn-info">
+        <span class="cn-label">Votre niveau</span>
+        <span class="cn-niveau">{{ d.niveau.nom }}</span>
+      </div>
+      <div class="cn-points">
+        <span class="cn-pts-val">{{ d.points }}</span>
+        <span class="cn-pts-label">points</span>
+      </div>
+    </div>
+
+    @if (d.niveau.reduction > 0) {
+      <div class="cn-avantage">
+        🎉 Vous bénéficiez de {{ d.niveau.reduction }}% de réduction sur vos réservations
+      </div>
+    }
+
+    <!-- Progression vers le niveau suivant -->
+    @if (d.niveau.prochain_seuil !== null) {
+      <div class="cn-progress">
+        <div class="cn-prog-head">
+          <span>Prochain niveau</span>
+          <span>{{ pointsRestants() }} points restants</span>
+        </div>
+        <div class="cn-barre">
+          <div class="cn-fill" [style.width.%]="progression()"></div>
+        </div>
+      </div>
+    } @else {
+      <div class="cn-max">✨ Vous avez atteint le niveau maximum. Merci de votre fidélité !</div>
+    }
+  </div>
+
+  <!-- Comment ça marche -->
+  <div class="explain">
+    <h3>Comment gagner des points ?</h3>
+    <div class="explain-grid">
+      <div class="ex-card">
+        <span class="ex-ic">💳</span>
+        <div>
+          <b>Réservez & payez</b>
+          <p>1 point par tranche de 1 000 F dépensée</p>
+        </div>
+      </div>
+      <div class="ex-card">
+        <span class="ex-ic">🥈</span>
+        <div>
+          <b>Niveau Fidèle</b>
+          <p>Dès 50 points : 5% de réduction</p>
+        </div>
+      </div>
+      <div class="ex-card">
+        <span class="ex-ic">🥇</span>
+        <div>
+          <b>Niveau Ambassadeur</b>
+          <p>Dès 150 points : 10% de réduction</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historique -->
+  @if (d.historique.length > 0) {
+    <div class="histo">
+      <h3>Historique de vos points</h3>
+      @for (h of d.historique; track $index) {
+        <div class="histo-ligne">
+          <span class="h-motif">{{ h.motif }}</span>
+          <span class="h-date">{{ h.date | date: 'dd MMM yyyy' }}</span>
+          <span class="h-pts">+{{ h.points }} pts</span>
+        </div>
+      }
+    </div>
+  }
+}

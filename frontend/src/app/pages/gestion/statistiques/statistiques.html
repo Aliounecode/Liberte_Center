@@ -1,0 +1,70 @@
+<div class="head">
+  <span class="tag">Aide à la décision</span>
+  <h1 style="color: rgba(246, 241, 231, 0.85)">Statistiques</h1>
+  <p style="color: rgba(246, 241, 231, 0.85)">
+    Indicateurs pour piloter les stocks, la tarification et le personnel.
+  </p>
+</div>
+
+@if (chargement()) {
+  <div class="state">Analyse des données…</div>
+}
+
+<!-- Chiffres clés -->
+<div class="cles">
+  <div class="cle">
+    <span class="cle-label">🍽️ Produit le plus vendu</span>
+    <span class="cle-val">{{ produitTop() }}</span>
+    <span class="cle-sub">Pensez au réapprovisionnement</span>
+  </div>
+  <div class="cle">
+    <span class="cle-label">🏢 Espace le plus réservé</span>
+    <span class="cle-val">{{ espaceTop() }}</span>
+    <span class="cle-sub">Le plus rentable</span>
+  </div>
+  <div class="cle">
+    <span class="cle-label">📅 Jour le plus actif</span>
+    <span class="cle-val">{{ jourTop() }}</span>
+    <span class="cle-sub">Prévoyez plus de personnel</span>
+  </div>
+</div>
+
+<!-- Graphiques -->
+<div class="graphs">
+  <div class="graph-card">
+    <h3>Top 5 des produits (stocks)</h3>
+    <p class="graph-sub">Les produits à garder en stock en priorité.</p>
+    <canvas id="graphProduits"></canvas>
+  </div>
+
+  <div class="graph-card">
+    <h3>Types de location (tarification)</h3>
+    <p class="graph-sub">Répartition des formules choisies par les clients.</p>
+    <canvas id="graphTypes"></canvas>
+  </div>
+
+  <div class="graph-card large">
+    <h3>Activité par jour (personnel)</h3>
+    <p class="graph-sub">Les jours les plus chargés pour ajuster les équipes.</p>
+    <canvas id="graphActivite"></canvas>
+  </div>
+</div>
+
+<!-- Tableau détaillé des espaces -->
+<div class="table-card">
+  <h3>Détail par espace</h3>
+  <div class="mini-table">
+    <div class="mt-head">
+      <span>Espace</span>
+      <span>Réservations</span>
+      <span>Revenus</span>
+    </div>
+    @for (e of espaces(); track e.nom) {
+      <div class="mt-row">
+        <span>{{ e.nom }}</span>
+        <span>{{ e.nb_reservations }}</span>
+        <span>{{ e.revenus | number }} F</span>
+      </div>
+    }
+  </div>
+</div>

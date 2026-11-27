@@ -1,0 +1,88 @@
+<div class="head">
+  <span class="tag">Suivi</span>
+  <h1 style="color: rgba(246, 241, 231, 0.85)">Activité du jour</h1>
+  <p style="color: rgba(246, 241, 231, 0.85)">
+    Consultez tout ce qui s'est passé à une date donnée.
+  </p>
+</div>
+
+<!-- Sélecteur de date -->
+<div class="recherche">
+  <div class="champ-date">
+    <label>Choisir une date</label>
+    <input type="date" [ngModel]="jour()" (ngModelChange)="jour.set($event)" />
+  </div>
+  <button class="btn-rechercher" (click)="rechercher()" [disabled]="chargement()">
+    {{ chargement() ? 'Recherche…' : 'Rechercher' }}
+  </button>
+</div>
+
+@if (erreur()) {
+  <div class="state erreur">{{ erreur() }}</div>
+}
+
+@if (data(); as d) {
+  <!-- Synthèse -->
+  <div class="synthese">
+    <div class="syn-card">
+      <span class="syn-val">{{ d.synthese.nb_reservations }}</span>
+      <span class="syn-label">Réservations créées</span>
+    </div>
+    <div class="syn-card">
+      <span class="syn-val">{{ d.synthese.nb_paiements }}</span>
+      <span class="syn-label">Paiements reçus</span>
+    </div>
+    <div class="syn-card accent">
+      <span class="syn-val">{{ d.synthese.total_encaisse | number }} F</span>
+      <span class="syn-label">Total encaissé</span>
+    </div>
+  </div>
+
+  <!-- Deux colonnes : réservations + paiements -->
+  <div class="colonnes">
+    <!-- Réservations -->
+    <div class="colonne">
+      <h3>Réservations du jour</h3>
+      @if (d.reservations.length === 0) {
+        <div class="vide-mini">Aucune réservation ce jour.</div>
+      } @else {
+        @for (r of d.reservations; track r.id_reservation) {
+          <div class="item">
+            <div class="item-main">
+              <span class="item-titre">{{ r.client }}</span>
+              <span class="item-sub">{{ libelleType(r.type_location) }} · {{ r.heure }}</span>
+            </div>
+            <div class="item-side">
+              <span class="item-montant">{{ r.montant_total | number }} F</span>
+              <span class="statut" [attr.data-statut]="r.statut">{{
+                libelleStatut(r.statut)
+              }}</span>
+            </div>
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Paiements -->
+    <div class="colonne">
+      <h3>Paiements du jour</h3>
+      @if (d.paiements.length === 0) {
+        <div class="vide-mini">Aucun paiement ce jour.</div>
+      } @else {
+        @for (p of d.paiements; track p.id_paiement) {
+          <div class="item">
+            <div class="item-main">
+              <span class="item-titre">{{ libelleMode(p.mode_paiement) }}</span>
+              <span class="item-sub"
+                >{{ p.type_paiement }} · Résa #{{ p.id_reservation }} · {{ p.heure }}</span
+              >
+            </div>
+            <div class="item-side">
+              <span class="item-montant vert">+{{ p.montant | number }} F</span>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </div>
+}

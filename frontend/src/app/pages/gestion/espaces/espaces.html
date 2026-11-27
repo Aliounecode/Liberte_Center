@@ -1,0 +1,126 @@
+<div class="head">
+  @if (erreur()) {
+    <div class="alerte-erreur">{{ erreur() }}</div>
+  }
+  <div>
+    <span class="tag">Configuration</span>
+    <h1 style="color: rgba(246, 241, 231, 0.85)">Espaces</h1>
+    <p style="color: rgba(246, 241, 231, 0.85)">
+      Gérez les espaces de coworking de Liberté Center.
+    </p>
+  </div>
+  <button class="btn-ajouter" (click)="ouvrirCreation()">+ Nouvel espace</button>
+</div>
+
+@if (chargement()) {
+  <div class="state">Chargement…</div>
+}
+@if (erreur()) {
+  <div class="state erreur">{{ erreur() }}</div>
+}
+
+@if (!chargement() && !erreur()) {
+  <div class="grille">
+    @for (espace of espaces(); track espace.id_espace) {
+      <div class="esp-card" [class.inactif]="!espace.disponible">
+        <div class="esp-top">
+          <h3>{{ espace.nom }}</h3>
+          <span class="esp-type">{{ espace.type }}</span>
+        </div>
+        <div class="esp-prix">
+          <div>
+            <span>Jour</span><b>{{ espace.prix_jour | number }} F</b>
+          </div>
+          @if (espace.prix_demi_journee) {
+            <div>
+              <span>½ journée</span><b>{{ espace.prix_demi_journee | number }} F</b>
+            </div>
+          }
+          @if (espace.prix_mois) {
+            <div>
+              <span>Mois</span><b>{{ espace.prix_mois | number }} F</b>
+            </div>
+          }
+        </div>
+        <div class="esp-meta">👤 {{ espace.capacite }} places</div>
+        <div class="esp-actions">
+          <button class="btn-mod" (click)="ouvrirEdition(espace)">Modifier</button>
+          <button class="btn-toggle" (click)="basculerDisponibilite(espace)">
+            {{ espace.disponible ? 'Désactiver' : 'Activer' }}
+          </button>
+          <button class="btn-suppr" (click)="supprimer(espace)">Supprimer</button>
+        </div>
+      </div>
+    }
+  </div>
+}
+
+<!-- MODALE -->
+@if (modaleOuverte()) {
+  <div class="overlay" (click)="fermerModale()">
+    <div class="modale" (click)="$event.stopPropagation()">
+      <h2>{{ modeEdition() ? "Modifier l'espace" : 'Nouvel espace' }}</h2>
+
+      <div class="champ">
+        <label>Nom</label>
+        <input type="text" [(ngModel)]="f.nom" placeholder="Bureau Privé 1" />
+      </div>
+      <div class="champ-row">
+        <div class="champ">
+          <label>Type</label>
+          <select [(ngModel)]="f.type">
+            <option value="bureau">Bureau</option>
+            <option value="salle reunion">Salle de réunion</option>
+            <option value="open space">Open space</option>
+            <option value="studio">Studio</option>
+          </select>
+        </div>
+        <div class="champ">
+          <label>Capacité</label>
+          <input type="number" [(ngModel)]="f.capacite" min="1" />
+        </div>
+      </div>
+      <div class="champ-row">
+        <div class="champ">
+          <label>Prix / jour</label>
+          <input type="number" [(ngModel)]="f.prix_jour" min="0" />
+        </div>
+        <div class="champ">
+          <label>Prix / demi-journée</label>
+          <input type="number" [(ngModel)]="f.prix_demi_journee" min="0" />
+        </div>
+      </div>
+      <div class="champ">
+        <label>Prix / mois (optionnel)</label>
+        <input type="number" [(ngModel)]="f.prix_mois" min="0" />
+      </div>
+      <div class="champ">
+        <label>Description</label>
+        <input
+          type="text"
+          [(ngModel)]="f.description"
+          placeholder="Bureau privé pour petite équipe"
+        />
+      </div>
+      <div class="champ">
+        <label>Équipements</label>
+        <input
+          type="text"
+          [(ngModel)]="f.equipements"
+          placeholder="Wifi, climatisation, projecteur"
+        />
+      </div>
+
+      @if (erreurModale()) {
+        <div class="alerte">{{ erreurModale() }}</div>
+      }
+
+      <div class="modale-actions">
+        <button class="btn-annuler" (click)="fermerModale()">Annuler</button>
+        <button class="btn-confirmer" (click)="enregistrer()" [disabled]="envoi()">
+          {{ envoi() ? 'Enregistrement…' : modeEdition() ? 'Enregistrer' : "Créer l'espace" }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
