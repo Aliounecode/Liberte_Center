@@ -1,103 +1,74 @@
-<div class="page-head">
-  <span class="tag">Nos espaces</span>
-  <h1>Trouvez votre <span class="serif-it">espace</span> idéal.</h1>
-  <p>Réservez en quelques secondes l'espace qui épouse votre rythme de travail.</p>
-</div>
+<header class="page-entete">
+  <h1 class="titre-l">Trouvez l'espace qui vous ressemble</h1>
+  <p class="texte-doux">Réservez en quelques secondes selon votre rythme de travail.</p>
+</header>
 
 @if (chargement()) {
-  <div class="state">Chargement des espaces…</div>
-}
-
-@if (erreur()) {
-  <div class="state erreur">{{ erreur() }}</div>
-}
-
-@if (!chargement() && !erreur()) {
-  <div class="grid">
+  <div class="grille grille-esp">
+    @for (i of [1, 2, 3]; track i) {
+      <div class="squelette esp-sq"></div>
+    }
+  </div>
+} @else if (erreur()) {
+  <div class="alerte">{{ erreur() }}</div>
+} @else if (espaces().length === 0) {
+  <div class="etat-vide">
+    <h3 class="titre-s">Aucun espace pour le moment</h3>
+    <p class="texte-doux">Revenez bientôt, de nouveaux espaces arrivent.</p>
+  </div>
+} @else {
+  <div class="grille grille-esp">
     @for (espace of espaces(); track espace.id_espace) {
-      <div class="card" [class.indispo]="!espace.disponible">
-        <div class="card-top">
-          <div class="ic">{{ icone(espace.type) }}</div>
-          @if (espace.disponible) {
-            <span class="badge dispo">Disponible</span>
-          } @else {
-            <span class="badge indispo-b">Indisponible</span>
+      <article class="carte carte-interactive esp" [class.indispo]="!espace.disponible">
+        <div class="esp-visuel">
+          <app-motif [graine]="espace.id_espace" />
+          @if (espace.photo_url) {
+            <app-image [url]="espace.photo_url" [alt]="espace.nom" [largeur]="640" />
           }
+          <span class="badge esp-type">{{ espace.type.replace('_', ' ') }}</span>
+          <span class="badge esp-dispo" [attr.data-statut]="espace.disponible ? 'disponible' : 'indisponible'">
+            {{ espace.disponible ? 'Disponible' : 'Indisponible' }}
+          </span>
         </div>
-
-        <h3>{{ espace.nom }}</h3>
-        <p class="desc">{{ espace.description || espace.type }}</p>
-
-        <div class="meta">
-          <span class="cap">👤 {{ espace.capacite }} places</span>
-        </div>
-
-        <div class="card-bot">
-          <div class="prix">
-            <b>{{ espace.prix_jour | number }} F</b> / jour
-            @if (espace.prix_demi_journee) {
-              <span class="prix-mois"
-                >· {{ espace.prix_demi_journee | number }} F / demi-journée</span
-              >
-            }
-            @if (espace.prix_mois) {
-              <span class="prix-mois">· {{ espace.prix_mois | number }} F / mois</span>
+        <div class="esp-corps">
+          <h3 class="titre-s">{{ espace.nom }}</h3>
+          <p class="texte-doux">{{ espace.description || espace.type }}</p>
+          <span class="esp-cap"><app-icone nom="personnes" [taille]="16" /> {{ espace.capacite }} places</span>
+          <div class="esp-pied">
+            <div>
+              <b class="esp-prix">{{ espace.prix_jour | number }} F</b>
+              <small class="texte-doux"> / jour</small>
+              @if (espace.prix_demi_journee || espace.prix_mois) {
+                <small class="texte-doux esp-autres">
+                  @if (espace.prix_demi_journee) { {{ espace.prix_demi_journee | number }} F demi-journée }
+                  @if (espace.prix_mois) { · {{ espace.prix_mois | number }} F mois }
+                </small>
+              }
+            </div>
+            @if (espace.disponible) {
+              <a class="btn btn-primaire btn-sm" [routerLink]="['/app/reserver', espace.id_espace]">Réserver</a>
+            } @else {
+              <span class="btn btn-secondaire btn-sm" aria-disabled="true">Indisponible</span>
             }
           </div>
-          <a
-            class="btn-resa"
-            [class.disabled]="!espace.disponible"
-            [routerLink]="espace.disponible ? ['/app/reserver', espace.id_espace] : null"
-            >Réserver →</a
-          >
-          >
         </div>
-      </div>
+      </article>
     }
   </div>
 }
 
-<!-- Section "Pour plus d'informations" -->
-<div class="info-band">
-  <div class="info-content">
-    <span class="info-tag">En savoir plus</span>
-    <h2>Pour plus d'informations sur <span class="serif-it">Liberté Center</span></h2>
-    <p>
-      Découvrez tous nos espaces, nos services et notre univers : coworking, bureaux privés, studio
-      de contenu, espace enfants et événements, au cœur de Dakar.
-    </p>
-
-    <div class="info-links">
-      <a href="https://www.libertecenter.com/" target="_blank" rel="noopener" class="info-card">
-        <span class="ic">🌐</span>
-        <div>
-          <div class="il-t">Site officiel</div>
-          <div class="il-s">libertecenter.com</div>
-        </div>
-        <span class="arrow">→</span>
-      </a>
-
-      <a
-        href="https://www.instagram.com/libertecenter.sn/"
-        target="_blank"
-        rel="noopener"
-        class="info-card"
-      >
-        <span class="ic">📸</span>
-        <div>
-          <div class="il-t">Instagram</div>
-          <div class="il-s">@libertecenter.sn</div>
-        </div>
-        <span class="arrow">→</span>
-      </a>
-
-      <div class="info-card statique">
-        <span class="ic">📍</span>
-        <div>
-          <div class="il-t">Adresse</div>
-          <div class="il-s">Liberté 5, SICAP — Dakar</div>
-        </div>
-      </div>
-    </div>
+<section class="carte-plate info-band">
+  <div>
+    <h2 class="titre-m">Pour en savoir plus sur Liberté Center</h2>
+    <p class="texte-doux">Coworking, bureaux privés, studio et événements, au cœur de Dakar.</p>
   </div>
-</div>
+  <div class="info-liens">
+    <a class="btn btn-secondaire" href="https://www.libertecenter.com/" target="_blank" rel="noopener">
+      <app-icone nom="globe" [taille]="18" /> libertecenter.com
+    </a>
+    <a class="btn btn-secondaire" href="https://www.instagram.com/libertecenter.sn/" target="_blank" rel="noopener">
+      <app-icone nom="instagram" [taille]="18" /> &#64;libertecenter.sn
+    </a>
+    <span class="btn btn-fantome"><app-icone nom="localisation" [taille]="18" /> Liberté 5, SICAP</span>
+  </div>
+</section>

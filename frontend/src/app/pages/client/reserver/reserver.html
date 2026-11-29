@@ -1,119 +1,97 @@
 @if (chargement()) {
-  <div class="state">Chargement…</div>
-}
+  <div class="reserver-grille">
+    <div class="squelette rs-sq"></div>
+    <div class="squelette rs-sq"></div>
+  </div>
+} @else if (espace(); as e) {
+  <a routerLink="/app/espaces" class="btn btn-fantome btn-sm retour">
+    <app-icone nom="fleche-gauche" [taille]="16" /> Retour aux espaces
+  </a>
 
-@if (!chargement() && espace(); as e) {
-  <a routerLink="/app/espaces" class="back">← Retour aux espaces</a>
-
-  <div class="reserver-grid">
-    <!-- Colonne gauche : infos espace -->
-    <div class="espace-info">
-      <div class="ic">🏢</div>
-      <h1>{{ e.nom }}</h1>
-      <p class="type">{{ e.type }}</p>
-      <p class="desc">{{ e.description }}</p>
-      <div class="info-list">
-        <div class="info-item">
-          <span>Capacité</span><b>{{ e.capacite }} places</b>
-        </div>
-        <div class="info-item">
-          <span>Prix / jour</span><b>{{ e.prix_jour | number }} F</b>
-        </div>
-        @if (e.prix_mois) {
-          <div class="info-item">
-            <span>Prix / mois</span><b>{{ e.prix_mois | number }} F</b>
-          </div>
-        }
-        @if (e.equipements) {
-          <div class="info-item">
-            <span>Équipements</span><b>{{ e.equipements }}</b>
-          </div>
+  <div class="reserver-grille">
+    <section class="carte rs-info">
+      <div class="rs-visuel">
+        <app-motif [graine]="e.id_espace" />
+        @if (e.photo_url) {
+          <app-image [url]="e.photo_url" [alt]="e.nom" [largeur]="900" [prioritaire]="true" tailles="(min-width: 900px) 50vw, 100vw" />
         }
       </div>
-    </div>
+      <div class="rs-corps">
+        <span class="badge">{{ e.type.replace('_', ' ') }}</span>
+        <h1 class="titre-l">{{ e.nom }}</h1>
+        @if (e.description) {
+          <p class="texte-doux">{{ e.description }}</p>
+        }
+        <dl class="rs-liste">
+          <div><dt>Capacité</dt><dd>{{ e.capacite }} places</dd></div>
+          <div><dt>Prix par jour</dt><dd>{{ e.prix_jour | number }} F</dd></div>
+          @if (e.prix_demi_journee) {
+            <div><dt>Demi-journée</dt><dd>{{ e.prix_demi_journee | number }} F</dd></div>
+          }
+          @if (e.prix_mois) {
+            <div><dt>Prix par mois</dt><dd>{{ e.prix_mois | number }} F</dd></div>
+          }
+          @if (e.equipements) {
+            <div><dt>Équipements</dt><dd>{{ e.equipements }}</dd></div>
+          }
+        </dl>
+      </div>
+    </section>
 
-    <!-- Colonne droite : formulaire -->
-    <div class="form-resa">
+    <section class="carte rs-form">
       @if (succes()) {
-        <div class="succes">
-          <div class="check-ic">✓</div>
-          <h2>Réservation envoyée !</h2>
-          <p>Votre demande est en attente de validation. Redirection en cours…</p>
+        <div class="etat-vide">
+          <span class="rs-ok"><app-icone nom="check" [taille]="28" /></span>
+          <h2 class="titre-m">Réservation envoyée</h2>
+          <p class="texte-doux">Un gestionnaire va la valider. Redirection vers vos réservations…</p>
         </div>
       } @else {
-        <h2>Réserver cet espace</h2>
+        <h2 class="titre-m">Réserver cet espace</h2>
 
-        <div class="type-toggle">
-          <button
-            [class.actif]="typeLocation() === 'demi_journee'"
-            (click)="changerType('demi_journee')"
-            [disabled]="!e.prix_demi_journee"
-          >
-            Demi-journée
-          </button>
-          <button [class.actif]="typeLocation() === 'journee'" (click)="changerType('journee')">
-            Journée
-          </button>
-          <button
-            [class.actif]="typeLocation() === 'mois'"
-            (click)="changerType('mois')"
-            [disabled]="!e.prix_mois"
-          >
-            Au mois
-          </button>
+        <div class="segments" role="group" aria-label="Type de location">
+          <button type="button" [class.actif]="typeLocation() === 'demi_journee'" [attr.aria-pressed]="typeLocation() === 'demi_journee'"
+            (click)="changerType('demi_journee')" [disabled]="!e.prix_demi_journee">Demi-journée</button>
+          <button type="button" [class.actif]="typeLocation() === 'journee'" [attr.aria-pressed]="typeLocation() === 'journee'"
+            (click)="changerType('journee')">Journée</button>
+          <button type="button" [class.actif]="typeLocation() === 'mois'" [attr.aria-pressed]="typeLocation() === 'mois'"
+            (click)="changerType('mois')" [disabled]="!e.prix_mois">Au mois</button>
         </div>
 
-        <div class="champ">
-          <label>Date de début</label>
-          <input type="date" [(ngModel)]="dateDebut" [min]="aujourdhui" />
-        </div>
-        <div class="champ">
-          <label>Date de fin</label>
-          <input type="date" [(ngModel)]="dateFin" [min]="dateDebut || aujourdhui" />
+        <div class="rangee-champs">
+          <div class="champ">
+            <label for="debut">Date de début</label>
+            <input id="debut" class="saisie" type="date" [(ngModel)]="dateDebut" [min]="aujourdhui" />
+          </div>
+          <div class="champ">
+            <label for="fin">Date de fin</label>
+            <input id="fin" class="saisie" type="date" [(ngModel)]="dateFin" [min]="dateDebut || aujourdhui" />
+          </div>
         </div>
 
         @if (erreur()) {
-          <div class="alerte">{{ erreur() }}</div>
+          <div class="alerte" role="alert">{{ erreur() }}</div>
         }
 
         @if (montantTotal() > 0) {
-          <div class="recap">
-            <div class="recap-row">
-              <span>Durée</span>
-              <b
-                >{{ duree() }}
-                {{
-                  typeLocation() === 'mois'
-                    ? 'mois'
-                    : typeLocation() === 'demi_journee'
-                      ? 'demi-journée(s)'
-                      : 'jour(s)'
-                }}</b
-              >
-            </div>
-            <div class="recap-row">
-              <span>Montant total</span>
-              <b>{{ montantTotal() | number }} F</b>
-            </div>
+          <div class="rs-recap">
+            <div><span>Durée</span>
+              <b>{{ duree() }} {{ typeLocation() === 'mois' ? 'mois' : typeLocation() === 'demi_journee' ? 'demi-journée(s)' : 'jour(s)' }}</b></div>
+            <div><span>Montant total</span><b>{{ montantTotal() | number }} F</b></div>
             @if (paiementTotal()) {
-              <div class="recap-row acompte">
-                <span>À régler en totalité</span>
-                <b>{{ montantTotal() | number }} F</b>
-              </div>
+              <div class="fort"><span>À régler en totalité</span><b>{{ montantTotal() | number }} F</b></div>
             } @else {
-              <div class="recap-row acompte">
-                <span>Acompte à verser (60%)</span>
-                <b>{{ acompte() | number }} F</b>
-              </div>
+              <div class="fort"><span>Acompte à verser (60 %)</span><b>{{ acompte() | number }} F</b></div>
             }
           </div>
         }
 
-        <button class="btn-confirmer" (click)="reserver()" [disabled]="envoi()">
-          {{ envoi() ? 'Envoi…' : 'Confirmer la réservation' }} <span class="arrow">→</span>
+        <button type="button" class="btn btn-primaire btn-lg btn-bloc" (click)="reserver()" [disabled]="envoi()">
+          {{ envoi() ? 'Envoi en cours…' : 'Confirmer la réservation' }}
         </button>
-        <p class="note">Votre réservation sera validée par un gestionnaire.</p>
+        <p class="texte-doux rs-note">Un gestionnaire valide votre réservation avant le paiement.</p>
       }
-    </div>
+    </section>
   </div>
+} @else if (erreur()) {
+  <div class="alerte">{{ erreur() }}</div>
 }

@@ -1,151 +1,135 @@
 """
 Routes de gestion des espaces de coworking.
 Lecture : publique (les clients consultent le catalogue).
-Création / modification / suppression : réservées au gestionnaire et à l'admin.
+Création / modification / suppression / photo : gestionnaire et admin.
+Les photos sont stockées sur Cloudinary.
 """
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
-from app.base_de_donnees import obtenir_connexion
-from app.securite import exiger_roles
+from app.base_de_donnees import obtenir_session
+from app.modeles.espace import Espace
+from app.modeles.reservation import reservations_espaces
 from app.schemas.espace import EspaceCreation, EspaceModification, EspaceReponse
+from app.securite import exiger_roles
+from app.televersement import supprimer_image, televerser_image
 
 router = APIRouter(prefix="/espaces", tags=["Espaces"])
+
+ROLES_GESTION = Depends(exiger_roles("gestionnaire", "admin"))
+
+
+def _espace_ou_404(session: Session, id_espace: int) -> Espace:
+    espace = session.get(Espace, id_espace)
+    if espace is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Espace introuvable")
+    return espace
 
 
 @router.get("", response_model=list[EspaceReponse])
 def lister_espaces(
     disponible: Optional[bool] = Query(None, description="Filtrer par disponibilité"),
     type: Optional[str] = Query(None, description="Filtrer par type d'espace"),
-    conn=Depends(obtenir_connexion),
+    session: Session = Depends(obtenir_session),
 ):
-    """
-    Liste les espaces (accès public).
-    Filtres optionnels : disponibilité et type.
-    """
-    requete = "SELECT * FROM espaces WHERE 1=1"
-    parametres = []
-
+    """Liste les espaces (accès public). Filtres optionnels : disponibilité et type."""
+    requete = select(Espace).order_by(Espace.nom)
     if disponible is not None:
-        requete += " AND disponible = %s"
-        parametres.append(disponible)
+        requete = requete.where(Espace.disponible == disponible)
     if type is not None:
-        requete += " AND type = %s"
-        parametres.append(type)
-
-    requete += " ORDER BY nom"
-
-    with conn.cursor() as cur:
-        cur.execute(requete, parametres)
-        return cur.fetchall()
+        requete = requete.where(Espace.type == type)
+    return session.scalars(requete).all()
 
 
 @router.get("/{id_espace}", response_model=EspaceReponse)
-def obtenir_espace(id_espace: int, conn=Depends(obtenir_connexion)):
+def obtenir_espace(id_espace: int, session: Session = Depends(obtenir_session)):
     """Détail d'un espace (accès public)."""
-    with conn.cursor() as cur:
-        cur.execute("SELECT * FROM espaces WHERE id_espace = %s", (id_espace,))
-        espace = cur.fetchone()
-    if espace is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Espace introuvable")
+    return _espace_ou_404(session, id_espace)
+
+
+@router.post("", response_model=EspaceReponse, status_code=status.HTTP_201_CREATED, dependencies=[ROLES_GESTION])
+def creer_espace(donnees: EspaceCreation, session: Session = Depends(obtenir_session)):
+    """Crée un nouvel espace (gestionnaire ou admin)."""
+    espace = Espace(**donnees.model_dump())
+    session.add(espace)
+    session.commit()
+    session.refresh(espace)
     return espace
 
 
-@router.post(
-    "",
-    response_model=EspaceReponse,
-    status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(exiger_roles("gestionnaire", "admin"))],
-)
-def creer_espace(donnees: EspaceCreation, conn=Depends(obtenir_connexion)):
-    """Crée un nouvel espace (gestionnaire ou admin)."""
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            INSERT INTO espaces (nom, type, capacite, prix_jour, prix_demi_journee, prix_mois,
-                                 description, equipements, disponible, photo_url)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            RETURNING *
-            """,
-            (
-                donnees.nom, donnees.type, donnees.capacite, donnees.prix_jour,
-                donnees.prix_demi_journee, donnees.prix_mois, donnees.description,
-                donnees.equipements, donnees.disponible, donnees.photo_url,
-            ),
-        )
-        nouvel_espace = cur.fetchone()
-        conn.commit()
-    return nouvel_espace
-
-
-@router.put(
-    "/{id_espace}",
-    response_model=EspaceReponse,
-    dependencies=[Depends(exiger_roles("gestionnaire", "admin"))],
-)
-def modifier_espace(id_espace: int, donnees: EspaceModification, conn=Depends(obtenir_connexion)):
+@router.put("/{id_espace}", response_model=EspaceReponse, dependencies=[ROLES_GESTION])
+def modifier_espace(id_espace: int, donnees: EspaceModification, session: Session = Depends(obtenir_session)):
     """Modifie un espace existant (gestionnaire ou admin)."""
-    # Ne garder que les champs réellement fournis
     champs_fournis = donnees.model_dump(exclude_unset=True)
     if not champs_fournis:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Aucune donnée à modifier",
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Aucune donnée à modifier")
 
-    with conn.cursor() as cur:
-        # Vérifier l'existence
-        cur.execute("SELECT id_espace FROM espaces WHERE id_espace = %s", (id_espace,))
-        if cur.fetchone() is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Espace introuvable")
-
-        # Construire dynamiquement la clause SET
-        clauses = ", ".join(f"{champ} = %s" for champ in champs_fournis)
-        valeurs = list(champs_fournis.values())
-        valeurs.append(id_espace)
-
-        cur.execute(f"UPDATE espaces SET {clauses} WHERE id_espace = %s RETURNING *", valeurs)
-        espace_modifie = cur.fetchone()
-        conn.commit()
-    return espace_modifie
+    espace = _espace_ou_404(session, id_espace)
+    for champ, valeur in champs_fournis.items():
+        setattr(espace, champ, valeur)
+    session.commit()
+    session.refresh(espace)
+    return espace
 
 
-@router.delete(
-    "/{id_espace}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(exiger_roles("gestionnaire", "admin"))],
-)
-def supprimer_espace(id_espace: int, conn=Depends(obtenir_connexion)):
+@router.post("/{id_espace}/photo", response_model=EspaceReponse, dependencies=[ROLES_GESTION])
+def definir_photo_espace(
+    id_espace: int,
+    fichier: UploadFile = File(..., description="Image JPEG, PNG ou WebP"),
+    session: Session = Depends(obtenir_session),
+):
+    """Téléverse (ou remplace) la photo d'un espace sur Cloudinary."""
+    espace = _espace_ou_404(session, id_espace)
+    ancienne = espace.photo_public_id
+
+    image = televerser_image(fichier, "espaces")
+    espace.photo_url = image.url
+    espace.photo_public_id = image.public_id
+    session.commit()
+    session.refresh(espace)
+
+    supprimer_image(ancienne)  # après le commit : on ne perd jamais l'ancienne photo si la base échoue
+    return espace
+
+
+@router.delete("/{id_espace}/photo", response_model=EspaceReponse, dependencies=[ROLES_GESTION])
+def retirer_photo_espace(id_espace: int, session: Session = Depends(obtenir_session)):
+    """Retire la photo d'un espace (et la supprime de Cloudinary)."""
+    espace = _espace_ou_404(session, id_espace)
+    ancienne = espace.photo_public_id
+    espace.photo_url = None
+    espace.photo_public_id = None
+    session.commit()
+    session.refresh(espace)
+    supprimer_image(ancienne)
+    return espace
+
+
+@router.delete("/{id_espace}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[ROLES_GESTION])
+def supprimer_espace(id_espace: int, session: Session = Depends(obtenir_session)):
     """
     Supprime un espace, UNIQUEMENT s'il n'a aucune réservation associée.
     Sinon on refuse (protection de l'intégrité) : mieux vaut le désactiver.
     """
-    with conn.cursor() as cur:
-        # Vérifier que l'espace existe
-        cur.execute("SELECT nom FROM espaces WHERE id_espace = %s", (id_espace,))
-        espace = cur.fetchone()
-        if espace is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Espace introuvable")
+    espace = _espace_ou_404(session, id_espace)
 
-        # Vérifier s'il a des réservations
-        cur.execute(
-            "SELECT COUNT(*) AS nb FROM reservations_espaces WHERE id_espace = %s",
-            (id_espace,),
+    nb_reservations = session.scalar(
+        select(func.count()).select_from(reservations_espaces).where(reservations_espaces.c.id_espace == id_espace)
+    )
+    if nb_reservations:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Impossible de supprimer « {espace.nom} » : "
+                f"{nb_reservations} réservation(s) y sont liées. Désactivez-le plutôt."
+            ),
         )
-        nb_reservations = cur.fetchone()["nb"]
 
-        if nb_reservations > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=(
-                    f"Impossible de supprimer « {espace['nom']} » : "
-                    f"{nb_reservations} réservation(s) y sont liées. Désactivez-le plutôt."
-                ),
-            )
-
-        # Aucune réservation -> suppression autorisée
-        cur.execute("DELETE FROM espaces WHERE id_espace = %s", (id_espace,))
-        conn.commit()
-
+    ancienne = espace.photo_public_id
+    session.delete(espace)
+    session.commit()
+    supprimer_image(ancienne)
     return None

@@ -1,57 +1,84 @@
-<div class="head">
-  <span class="tag">Envol Rewards</span>
-  <h1 style="color: rgba(246, 241, 231, 0.85)">Fidélité clients</h1>
-  <p style="color: rgba(246, 241, 231, 0.85)">
-    Suivez l'engagement de votre communauté et récompensez vos meilleurs membres.
-  </p>
-</div>
-
-@if (chargement()) {
-  <div class="state">Chargement…</div>
-}
-@if (erreur()) {
-  <div class="state erreur">{{ erreur() }}</div>
-}
-
-@if (!chargement() && !erreur()) {
-  <!-- Chiffres clés -->
-  <div class="cles">
-    <div class="cle">
-      <span class="cle-val">{{ totalMembres() }}</span>
-      <span class="cle-label">Membres au total</span>
+<div class="page">
+  <header class="page-entete">
+    <div>
+      <h1 class="titre-l">Fidélité clients</h1>
+      <p>Suivez l'engagement de votre communauté et repérez vos meilleurs membres.</p>
     </div>
-    <div class="cle">
-      <span class="cle-val">🥇 {{ ambassadeurs() }}</span>
-      <span class="cle-label">Ambassadeurs</span>
-    </div>
-    <div class="cle">
-      <span class="cle-val">🥈 {{ fideles() }}</span>
-      <span class="cle-label">Fidèles</span>
-    </div>
-  </div>
+  </header>
 
-  <!-- Classement -->
-  @if (clients().length === 0) {
-    <div class="vide">Aucun client inscrit pour le moment.</div>
-  } @else {
-    <div class="classement">
-      <div class="cl-head">
-        <span>Rang</span>
-        <span>Client</span>
-        <span>Niveau</span>
-        <span>Points</span>
-      </div>
-      @for (c of clients(); track c.id_utilisateur; let i = $index) {
-        <div class="cl-row" [class.podium]="i < 3">
-          <span class="cl-rang">{{ rang(i) }}</span>
-          <span class="cl-nom">
-            <span class="ava">{{ c.prenom.charAt(0) }}</span>
-            {{ c.prenom }} {{ c.nom }}
-          </span>
-          <span class="cl-niveau">{{ iconeNiveau(c.niveau) }} {{ c.niveau }}</span>
-          <span class="cl-points">{{ c.points }} pts</span>
-        </div>
+  @if (erreur()) {
+    <div class="alerte">{{ erreur() }}</div>
+  }
+
+  @if (chargement()) {
+    <div class="grille" style="--min: 200px">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="squelette" style="height: 7rem; border-radius: var(--r-l)"></div>
       }
     </div>
+  } @else if (!erreur()) {
+    <div class="grille" style="--min: 200px">
+      <div class="stat">
+        <span class="stat-icone"><app-icone nom="utilisateurs" /></span>
+        <span class="stat-valeur">{{ totalMembres() }}</span>
+        <span class="stat-label">Membres au total</span>
+      </div>
+      <div class="stat" data-ton="attente">
+        <span class="stat-icone"><app-icone nom="trophee" /></span>
+        <span class="stat-valeur">{{ ambassadeurs() }}</span>
+        <span class="stat-label">Ambassadeurs</span>
+      </div>
+      <div class="stat" data-ton="succes">
+        <span class="stat-icone"><app-icone nom="etoile" /></span>
+        <span class="stat-valeur">{{ fideles() }}</span>
+        <span class="stat-label">Fidèles</span>
+      </div>
+    </div>
+
+    <section class="pile" style="margin-top: 1.5rem">
+      <h2 class="titre-s">Classement</h2>
+      @if (clients().length === 0) {
+        <div class="etat-vide">
+          <span class="etat-vide-icone"><app-icone nom="trophee" [taille]="26" /></span>
+          <h3>Aucun client pour le moment</h3>
+          <p>Le classement se remplit dès que des clients s'inscrivent et réservent.</p>
+        </div>
+      } @else {
+        <div class="tableau-cadre">
+          <table class="tableau">
+            <thead>
+              <tr>
+                <th>Rang</th>
+                <th>Client</th>
+                <th>Niveau</th>
+                <th class="num">Points</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of clients(); track c.id_utilisateur; let i = $index) {
+                <tr>
+                  <td class="num" style="text-align: left; font-weight: 700">
+                    @if (i < 3) {
+                      <app-icone nom="trophee" [taille]="18" />
+                    }
+                    {{ i + 1 }}
+                  </td>
+                  <td>
+                    <span class="rangee" style="gap: 0.6rem">
+                      <span class="avatar">{{ c.prenom.charAt(0) }}</span>
+                      {{ c.prenom }} {{ c.nom }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge" [attr.data-ton]="tonNiveau(c.niveau)">{{ c.niveau }}</span>
+                  </td>
+                  <td class="num">{{ c.points }} pts</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
   }
-}
+</div>

@@ -5,11 +5,15 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EspacesService } from '../../../core/services/espaces';
 import { ReservationsService } from '../../../core/services/reservations';
 import { Espace } from '../../../core/models/espace';
+import { NotificationsService } from '../../../core/services/notifications';
+import { Icone } from '../../../shared/icone/icone';
+import { Image } from '../../../shared/image/image';
+import { Motif } from '../../../shared/motif/motif';
 
 @Component({
   selector: 'app-reserver',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, RouterLink],
+  imports: [DecimalPipe, FormsModule, RouterLink, Icone, Image, Motif],
   templateUrl: './reserver.html',
   styleUrl: './reserver.css',
 })
@@ -58,6 +62,7 @@ export class Reserver implements OnInit {
     private router: Router,
     private espacesService: EspacesService,
     private reservationsService: ReservationsService,
+    private notifications: NotificationsService,
   ) {}
 
   ngOnInit() {
@@ -111,11 +116,14 @@ export class Reserver implements OnInit {
         next: () => {
           this.envoi.set(false);
           this.succes.set(true);
+          this.notifications.succes('Réservation envoyée, en attente de validation.');
           setTimeout(() => this.router.navigate(['/app/mes-reservations']), 1800);
         },
         error: (err) => {
           this.envoi.set(false);
-          this.erreur.set(err?.error?.detail ?? 'Erreur lors de la réservation.');
+          const message = err?.error?.detail ?? 'Erreur lors de la réservation.';
+          this.erreur.set(message);
+          this.notifications.erreur(message);
         },
       });
   }

@@ -1,21 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <title>Frontend</title>
+    <title>Liberté Center — Coworking et Café L'Envol, Dakar</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Réservez un bureau, une salle de réunion ou un open space à Liberté Center, Dakar. Café L'Envol sur place."
+    />
+    <meta name="theme-color" content="#0d1040" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Manrope:wght@300..800&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Applique le thème enregistré avant le premier rendu (évite le flash clair/sombre) -->
+    <script>
+      try {
+        var t = localStorage.getItem('lc_theme');
+        if (t === 'jour' || t === 'nuit') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <app-root></app-root>

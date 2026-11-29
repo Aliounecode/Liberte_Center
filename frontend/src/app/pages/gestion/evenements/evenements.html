@@ -1,0 +1,239 @@
+<div class="page">
+  <header class="page-entete">
+    <div>
+      <h1 class="titre-l">Événements</h1>
+      <p>Les événements publiés apparaissent sur la page d'accueil, visibles par tous, avec leurs modalités.</p>
+    </div>
+    <button class="btn btn-primaire" type="button" (click)="ouvrirCreation()">
+      <app-icone nom="plus" [taille]="18" /> Nouvel événement
+    </button>
+  </header>
+
+  @if (erreur()) {
+    <div class="alerte">{{ erreur() }}</div>
+  }
+
+  <div class="segments" role="tablist" aria-label="Filtrer les événements" style="margin-bottom: 1.25rem">
+    <button type="button" role="tab" [class.actif]="filtre() === 'tous'" (click)="filtre.set('tous')">Tous · {{ evenements().length }}</button>
+    <button type="button" role="tab" [class.actif]="filtre() === 'a_venir'" (click)="filtre.set('a_venir')">À venir · {{ compter('a_venir') }}</button>
+    <button type="button" role="tab" [class.actif]="filtre() === 'en_cours'" (click)="filtre.set('en_cours')">En cours · {{ compter('en_cours') }}</button>
+    <button type="button" role="tab" [class.actif]="filtre() === 'terminee'" (click)="filtre.set('terminee')">Terminés · {{ compter('terminee') }}</button>
+    <button type="button" role="tab" [class.actif]="filtre() === 'brouillon'" (click)="filtre.set('brouillon')">Masqués · {{ compter('brouillon') }}</button>
+  </div>
+
+  @if (chargement()) {
+    <div class="grille" style="--min: 300px">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="squelette" style="height: 24rem; border-radius: var(--r-l)"></div>
+      }
+    </div>
+  } @else if (!erreur()) {
+    @if (affiches().length === 0) {
+      <div class="etat-vide">
+        <span class="etat-vide-icone"><app-icone nom="etincelle" [taille]="26" /></span>
+        <h3>{{ evenements().length === 0 ? "Aucun événement pour l'instant" : 'Aucun événement dans cette catégorie' }}</h3>
+        <p>Créez un atelier, une expérience VR ou une soirée : le public pourra s'y inscrire depuis le site.</p>
+        <button class="btn btn-primaire" type="button" (click)="ouvrirCreation()">Nouvel événement</button>
+      </div>
+    } @else {
+      <div class="grille" style="--min: 300px">
+        @for (e of affiches(); track e.id_evenement) {
+          <article class="carte carte-evt" [class.brouillon]="!e.publie">
+            <div class="visuel">
+              <app-motif [graine]="e.id_evenement" />
+              @if (e.photo_url) {
+                <app-image [url]="e.photo_url" [alt]="e.titre" [largeur]="640" tailles="(min-width: 900px) 33vw, 100vw" />
+              }
+              <div class="badges">
+                <span class="badge" [attr.data-ton]="ton(e)">{{ libelleStatut(e.statut) }}</span>
+                @if (!e.publie) {
+                  <span class="badge" data-ton="attente">Masqué</span>
+                }
+              </div>
+            </div>
+            <div class="corps">
+              <div>
+                <h2 class="titre-s">{{ e.titre }}</h2>
+                <p class="texte-doux">{{ libelleType(e.type) }}</p>
+              </div>
+              <div class="infos">
+                <div><app-icone nom="calendrier" [taille]="16" /> {{ e.date_debut | date: "EEE d MMM, HH'h'mm" }} → {{ e.date_fin | date: "HH'h'mm" }}</div>
+                @if (e.lieu) {
+                  <div><app-icone nom="localisation" [taille]="16" /> {{ e.lieu }}</div>
+                }
+                <div><app-icone nom="argent" [taille]="16" /> {{ e.prix > 0 ? (e.prix | number) + ' F' : 'Gratuit' }}</div>
+                <div>
+                  <app-icone nom="personnes" [taille]="16" />
+                  {{ e.places_prises }} inscrit(s){{ e.places_max ? ' / ' + e.places_max + ' places' : '' }}
+                  @if (!e.inscription_ouverte) {
+                    · inscriptions fermées
+                  }
+                </div>
+              </div>
+              <div class="rangee">
+                <button class="btn btn-secondaire btn-sm" type="button" (click)="ouvrirEdition(e)">
+                  <app-icone nom="crayon" [taille]="16" /> Modifier
+                </button>
+                <button class="btn btn-fantome btn-sm" type="button" (click)="voirInscrits(e)">
+                  <app-icone nom="personnes" [taille]="16" /> Inscrits
+                </button>
+                <button class="btn btn-fantome btn-sm" type="button" (click)="basculerPublication(e)">
+                  {{ e.publie ? 'Masquer' : 'Publier' }}
+                </button>
+                <button class="btn btn-fantome btn-sm btn-icone" type="button" [attr.aria-label]="'Supprimer ' + e.titre" (click)="supprimer(e)">
+                  <app-icone nom="corbeille" [taille]="16" />
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (modaleOuverte()) {
+  <div class="modale-fond" (click)="fermerModale()" role="presentation">
+    <form class="modale modale-large" role="dialog" aria-modal="true" aria-labelledby="titre-evt" (click)="$event.stopPropagation()" (ngSubmit)="enregistrer()">
+      <div class="modale-entete">
+        <h2 class="titre-m" id="titre-evt">{{ modeEdition() ? "Modifier l'événement" : 'Nouvel événement' }}</h2>
+        <button class="btn btn-fantome btn-icone" type="button" aria-label="Fermer" (click)="fermerModale()">
+          <app-icone nom="fermer" />
+        </button>
+      </div>
+
+      <div class="pile">
+        <app-televerseur-image
+          libelle="Affiche de l'événement"
+          [urlActuelle]="photoApercu() ?? photoActuelle()"
+          [graine]="idEnCours() ?? 'nouveau'"
+          [enCours]="photoEnCours()"
+          (fichierChoisi)="choisirPhoto($event)"
+          (retire)="retirerPhoto()"
+        />
+        <div class="rangee-champs">
+          <div class="champ">
+            <label for="ev-titre">Titre</label>
+            <input id="ev-titre" name="titre" type="text" [(ngModel)]="f.titre" placeholder="Atelier d'impression sur tissu" />
+          </div>
+          <div class="champ">
+            <label for="ev-type">Type</label>
+            <select id="ev-type" name="type" [(ngModel)]="f.type">
+              @for (t of types; track t.valeur) {
+                <option [value]="t.valeur">{{ t.libelle }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="champ">
+          <label for="ev-desc">Description</label>
+          <textarea id="ev-desc" name="description" rows="3" [(ngModel)]="f.description" placeholder="Ce que les participants vont vivre"></textarea>
+        </div>
+        <div class="rangee-champs">
+          <div class="champ">
+            <label for="ev-debut">Début</label>
+            <input id="ev-debut" name="date_debut" type="datetime-local" [(ngModel)]="f.date_debut" />
+          </div>
+          <div class="champ">
+            <label for="ev-fin">Fin</label>
+            <input id="ev-fin" name="date_fin" type="datetime-local" [(ngModel)]="f.date_fin" />
+          </div>
+        </div>
+        <div class="rangee-champs">
+          <div class="champ">
+            <label for="ev-espace">Espace (facultatif)</label>
+            <select id="ev-espace" name="id_espace" [(ngModel)]="f.id_espace" (ngModelChange)="surChoixEspace()">
+              <option [ngValue]="null">Aucun espace précis</option>
+              @for (x of espaces(); track x.id_espace) {
+                <option [ngValue]="x.id_espace">{{ x.nom }}</option>
+              }
+            </select>
+          </div>
+          <div class="champ">
+            <label for="ev-lieu">Lieu affiché</label>
+            <input id="ev-lieu" name="lieu" type="text" [(ngModel)]="f.lieu" placeholder="Café L'Envol" />
+          </div>
+        </div>
+        <div class="rangee-champs">
+          <div class="champ">
+            <label for="ev-prix">Prix par place (F)</label>
+            <input id="ev-prix" name="prix" type="number" min="0" [(ngModel)]="f.prix" />
+            <span class="aide">0 = gratuit</span>
+          </div>
+          <div class="champ">
+            <label for="ev-places">Places maximum</label>
+            <input id="ev-places" name="places_max" type="number" min="1" [(ngModel)]="f.places_max" placeholder="Illimité" />
+            <span class="aide">Laissez vide pour ne pas limiter.</span>
+          </div>
+        </div>
+        <div class="champ">
+          <label for="ev-modalites">Modalités de participation</label>
+          <textarea id="ev-modalites" name="modalites" class="saisie-longue" [(ngModel)]="f.modalites" placeholder="Inscription obligatoire, paiement sur place, matériel à apporter…"></textarea>
+          <span class="aide">Ce texte est visible par tous les visiteurs du site.</span>
+        </div>
+        <div class="rangee" style="gap: 1.75rem">
+          <label class="interrupteur"><input type="checkbox" name="inscription_ouverte" [(ngModel)]="f.inscription_ouverte" /> Inscriptions ouvertes</label>
+          <label class="interrupteur"><input type="checkbox" name="publie" [(ngModel)]="f.publie" /> Publié sur le site</label>
+        </div>
+        @if (erreurModale()) {
+          <div class="alerte">{{ erreurModale() }}</div>
+        }
+      </div>
+
+      <div class="modale-pied">
+        <button class="btn btn-fantome" type="button" (click)="fermerModale()">Annuler</button>
+        <button class="btn btn-primaire" type="submit" [disabled]="envoi()">
+          {{ envoi() ? 'Enregistrement…' : modeEdition() ? 'Enregistrer' : "Créer l'événement" }}
+        </button>
+      </div>
+    </form>
+  </div>
+}
+
+@if (inscritsDe(); as ev) {
+  <div class="modale-fond" (click)="fermerInscrits()" role="presentation">
+    <div class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-inscrits" (click)="$event.stopPropagation()">
+      <div class="modale-entete">
+        <div>
+          <h2 class="titre-m" id="titre-inscrits">Inscrits</h2>
+          <p class="texte-doux">{{ ev.titre }}</p>
+        </div>
+        <button class="btn btn-fantome btn-icone" type="button" aria-label="Fermer" (click)="fermerInscrits()">
+          <app-icone nom="fermer" />
+        </button>
+      </div>
+
+      @if (chargementInscrits()) {
+        <div class="squelette" style="height: 8rem; border-radius: var(--r-m)"></div>
+      } @else if (inscrits().length === 0) {
+        <div class="etat-vide">
+          <h3>Aucune inscription</h3>
+          <p>Les inscriptions faites depuis le site apparaîtront ici.</p>
+        </div>
+      } @else {
+        <p class="texte-doux" style="margin-bottom: 0.5rem">
+          <strong>{{ totalPlaces() }}</strong> place(s) réservée(s){{ ev.places_max ? ' sur ' + ev.places_max : '' }} · {{ inscrits().length }} inscription(s)
+        </p>
+        <div>
+          @for (i of inscrits(); track i.id_inscription) {
+            <div class="ligne-inscrit">
+              <div class="haut">
+                <strong>{{ i.nom }} <span class="badge sans-point">{{ i.nb_places }} place(s)</span></strong>
+                <button class="btn btn-fantome btn-sm btn-icone" type="button" [attr.aria-label]="'Retirer ' + i.nom" (click)="retirerInscription(i)">
+                  <app-icone nom="corbeille" [taille]="16" />
+                </button>
+              </div>
+              <a [href]="'tel:' + i.telephone" class="texte-doux">{{ i.telephone }}</a>
+              @if (i.email) {
+                <span class="texte-doux">{{ i.email }}</span>
+              }
+              @if (i.message) {
+                <span class="aide">« {{ i.message }} »</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

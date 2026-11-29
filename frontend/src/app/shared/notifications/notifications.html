@@ -1,0 +1,45 @@
+<div class="toasts" aria-live="polite" role="status">
+  @for (t of service.toasts(); track t.id) {
+    <div class="toast" [attr.data-type]="t.type">
+      <span class="toast-icone"><app-icone [nom]="icone(t.type)" [taille]="16" [epaisseur]="2.4" /></span>
+      <span class="toast-texte">{{ t.message }}</span>
+      <button type="button" class="toast-fermer" (click)="service.fermer(t.id)" aria-label="Fermer">
+        <app-icone nom="fermer" [taille]="14" />
+      </button>
+    </div>
+  }
+</div>
+
+@if (service.confirmation(); as c) {
+  <div class="modale-fond" (click)="c.resoudre(false)">
+    <div
+      class="modale confirmation"
+      role="alertdialog"
+      aria-modal="true"
+      [attr.aria-label]="c.titre"
+      (click)="$event.stopPropagation()"
+    >
+      <span class="conf-icone" [class.danger]="c.danger">
+        <app-icone [nom]="c.danger ? 'alerte' : 'info'" [taille]="24" />
+      </span>
+      <h2 class="titre-m">{{ c.titre }}</h2>
+      @if (c.message) {
+        <p class="texte-doux">{{ c.message }}</p>
+      }
+      <div class="modale-pied">
+        <button type="button" class="btn btn-secondaire" (click)="c.resoudre(false)">
+          {{ c.annuler ?? 'Annuler' }}
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [class.btn-primaire]="!c.danger"
+          [class.btn-danger]="c.danger"
+          (click)="c.resoudre(true)"
+        >
+          {{ c.confirmer ?? 'Confirmer' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

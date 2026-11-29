@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import jsPDF from 'jspdf';
 import { Reservation } from '../models/reservation';
 import { EtatFinancier } from './paiements';
 
@@ -44,7 +43,9 @@ export class FactureService {
     });
   }
 
-  genererFacture(reservation: Reservation, etat: EtatFinancier): void {
+  async genererFacture(reservation: Reservation, etat: EtatFinancier): Promise<void> {
+    // Import dynamique : jsPDF (lourd) n'est chargé qu'au premier téléchargement
+    const { default: jsPDF } = await import('jspdf');
     const doc = new jsPDF();
     const pageW = doc.internal.pageSize.getWidth();
     const marge = 20;

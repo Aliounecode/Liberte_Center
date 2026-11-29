@@ -1,107 +1,108 @@
-<div class="wrap">
-  <div class="head">
+<div class="page">
+  <header class="page-entete">
     <div>
-      <h1>Menu</h1>
-      <p>Gérez les produits du Café L'Envol.</p>
+      <h1 class="titre-l">Menu et stocks</h1>
+      <p>Photos, prix et stocks des produits du Café L'Envol.</p>
     </div>
-    <button class="btn-ajouter" (click)="ouvrirCreation()">+ Nouveau produit</button>
-  </div>
+    <button class="btn btn-primaire" (click)="ouvrirCreation()"><app-icone nom="plus" /> Nouveau produit</button>
+  </header>
 
   @if (chargement()) {
-    <div class="state">Chargement…</div>
-  }
-  @if (erreur()) {
-    <div class="state erreur">{{ erreur() }}</div>
-  }
-
-  @if (!chargement() && !erreur()) {
-    <div class="grille">
+    <div class="grille" style="--min: 250px">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="squelette" style="height: 20rem; border-radius: var(--r-l)"></div>
+      }
+    </div>
+  } @else if (produits().length === 0) {
+    <div class="etat-vide">
+      <span class="etat-vide-icone"><app-icone nom="tasse" /></span>
+      <h3>Le menu est vide</h3>
+      <p>Créez votre premier produit pour pouvoir l'encaisser au point de vente.</p>
+      <button class="btn btn-primaire" (click)="ouvrirCreation()">Créer un produit</button>
+    </div>
+  } @else {
+    <div class="grille" style="--min: 250px">
       @for (p of produits(); track p.id_produit) {
-        <div class="prod-card" [class.inactif]="!p.disponible">
-          <div class="prod-ic">{{ icone(p.categorie) }}</div>
-          <div class="prod-body">
-            <div class="prod-nom">{{ p.nom }}</div>
-            <div class="prod-cat">{{ p.categorie }}</div>
-            <div class="prod-prix">{{ p.prix | number }} F</div>
-            @if (p.stock_actuel === 0) {
-              <div class="stock-badge rupture">Rupture de stock</div>
-            } @else if (p.stock_actuel <= p.seuil_alerte) {
-              <div class="stock-badge bas">Stock bas : {{ p.stock_actuel }}</div>
-            } @else {
-              <div class="stock-badge ok">En stock : {{ p.stock_actuel }}</div>
-            }
+        <article class="carte" style="padding: 0; overflow: hidden; display: flex; flex-direction: column" [style.opacity]="p.disponible ? 1 : 0.6">
+          <div class="visuel" style="--ratio: 16 / 10">
+            <app-motif [graine]="p.id_produit" />
+            @if (p.photo_url) { <app-image [url]="p.photo_url" [alt]="p.nom" [largeur]="500" tailles="(max-width: 700px) 100vw, 300px" /> }
           </div>
-          <div class="prod-actions">
-            <button class="btn-mod" (click)="ouvrirEdition(p)">Modifier</button>
-            <button class="btn-toggle" (click)="basculerDispo(p)">
-              {{ p.disponible ? 'Masquer' : 'Afficher' }}
-            </button>
-            <button class="btn-reappro" (click)="ouvrirReappro(p)">📦 Réapprovisionner</button>
+          <div class="pile" style="padding: 1.1rem; --espace: 0.75rem; flex: 1">
+            <div class="rangee rangee-espacee" style="align-items: flex-start; flex-wrap: nowrap">
+              <div>
+                <b>{{ p.nom }}</b>
+                <div class="texte-doux" style="font-size: 0.85rem">{{ p.categorie }}</div>
+              </div>
+              <b class="titre-s" style="color: var(--primaire); white-space: nowrap">{{ p.prix | number }} F</b>
+            </div>
+            <div class="rangee">
+              @if (p.stock_actuel === 0) {
+                <span class="badge" data-ton="danger">Rupture</span>
+              } @else if (p.stock_actuel <= p.seuil_alerte) {
+                <span class="badge" data-ton="attente">Stock bas : {{ p.stock_actuel }}</span>
+              } @else {
+                <span class="badge" data-ton="succes">En stock : {{ p.stock_actuel }}</span>
+              }
+              @if (!p.disponible) { <span class="badge" data-ton="neutre">Masqué</span> }
+            </div>
+            <div style="display: flex; gap: 0.4rem; margin-top: auto">
+              <button class="btn btn-secondaire btn-sm" (click)="ouvrirEdition(p)"><app-icone nom="crayon" [taille]="16" /> Modifier</button>
+              <button class="btn btn-fantome btn-sm" (click)="ouvrirReappro(p)"><app-icone nom="colis" [taille]="16" /> Réappro.</button>
+              <button class="btn btn-fantome btn-icone btn-sm" style="margin-left: auto" [attr.title]="p.disponible ? 'Masquer du menu' : 'Afficher au menu'" [attr.aria-label]="p.disponible ? 'Masquer du menu' : 'Afficher au menu'" (click)="basculerDispo(p)"><app-icone [nom]="p.disponible ? 'oeil' : 'fermer'" [taille]="18" /></button>
+            </div>
           </div>
-        </div>
+        </article>
       }
     </div>
   }
 </div>
 
 @if (modaleOuverte()) {
-  <div class="overlay" (click)="fermerModale()">
-    <div class="modale" (click)="$event.stopPropagation()">
-      <h2>{{ modeEdition() ? 'Modifier le produit' : 'Nouveau produit' }}</h2>
-      <div class="champ">
-        <label>Nom</label><input type="text" [(ngModel)]="f.nom" placeholder="Café Touba" />
+  <div class="modale-fond" (click)="fermerModale()">
+    <form class="modale modale-large pile" style="--espace: 1rem" (click)="$event.stopPropagation()" (ngSubmit)="enregistrer()">
+      <div class="modale-entete">
+        <h2 class="titre-m">{{ modeEdition() ? 'Modifier le produit' : 'Nouveau produit' }}</h2>
+        <button type="button" class="btn btn-fantome btn-icone btn-sm" aria-label="Fermer" (click)="fermerModale()"><app-icone nom="fermer" /></button>
       </div>
-      <div class="champ">
-        <label>Description</label
-        ><input type="text" [(ngModel)]="f.description" placeholder="Café épicé sénégalais" />
-      </div>
-      <div class="champ-row">
-        <div class="champ">
-          <label>Prix (FCFA)</label><input type="number" [(ngModel)]="f.prix" min="0" />
-        </div>
-        <div class="champ">
-          <label>Catégorie</label>
-          <select [(ngModel)]="f.categorie">
-            <option value="boisson">Boisson</option>
-            <option value="plat">Plat</option>
-            <option value="dessert">Dessert</option>
-            <option value="snack">Snack</option>
+      <app-televerseur-image libelle="Photo du produit" [urlActuelle]="produitEdite()?.photo_url" [graine]="idEnCours() ?? 'nouveau'" [enCours]="photoEnCours()" (fichierChoisi)="choisirPhoto($event)" (retire)="retirerPhoto()" />
+      <div class="rangee-champs">
+        <div class="champ"><label for="nom">Nom</label><input id="nom" name="nom" [(ngModel)]="f.nom" placeholder="Café Touba" required /></div>
+        <div class="champ"><label for="cat">Catégorie</label>
+          <select id="cat" name="categorie" [(ngModel)]="f.categorie">
+            <option value="boisson">Boisson</option><option value="plat">Plat</option><option value="dessert">Dessert</option><option value="snack">Snack</option>
           </select>
-          <div class="champ">
-            <label>Stock initial</label>
-            <input type="number" [(ngModel)]="f.stock_actuel" min="0" />
-          </div>
-          <div class="champ">
-            <label>Seuil d'alerte</label>
-            <input type="number" [(ngModel)]="f.seuil_alerte" min="0" />
-          </div>
         </div>
       </div>
-      @if (erreurModale()) {
-        <div class="alerte">{{ erreurModale() }}</div>
-      }
-      <div class="modale-actions">
-        <button class="btn-annuler" (click)="fermerModale()">Annuler</button>
-        <button class="btn-confirmer" (click)="enregistrer()" [disabled]="envoi()">
-          {{ envoi() ? 'Enregistrement…' : modeEdition() ? 'Enregistrer' : 'Créer' }}
-        </button>
+      <div class="champ"><label for="desc">Description</label><input id="desc" name="description" [(ngModel)]="f.description" placeholder="Café épicé sénégalais" /></div>
+      <div class="rangee-champs">
+        <div class="champ"><label for="prix">Prix (FCFA)</label><input id="prix" name="prix" type="number" [(ngModel)]="f.prix" min="0" /></div>
+        <div class="champ"><label for="stock">{{ modeEdition() ? 'Stock actuel' : 'Stock initial' }}</label><input id="stock" name="stock" type="number" [(ngModel)]="f.stock_actuel" min="0" /></div>
+        <div class="champ"><label for="seuil">Seuil d'alerte</label><input id="seuil" name="seuil" type="number" [(ngModel)]="f.seuil_alerte" min="0" /></div>
       </div>
-    </div>
+      @if (erreurModale()) { <div class="alerte">{{ erreurModale() }}</div> }
+      <div class="modale-pied">
+        <button type="button" class="btn btn-fantome" (click)="fermerModale()">Annuler</button>
+        <button type="submit" class="btn btn-primaire" [disabled]="envoi()">{{ envoi() ? 'Enregistrement…' : modeEdition() ? 'Enregistrer' : 'Créer le produit' }}</button>
+      </div>
+    </form>
   </div>
 }
+
 @if (modaleReappro() && produitReappro(); as p) {
-  <div class="overlay" (click)="fermerReappro()">
-    <div class="modale" (click)="$event.stopPropagation()">
-      <h2>Réapprovisionner</h2>
-      <p class="modale-sub">{{ p.nom }} — stock actuel : {{ p.stock_actuel }}</p>
-      <div class="champ">
-        <label>Quantité à ajouter</label>
-        <input type="number" [(ngModel)]="quantiteReappro" min="1" placeholder="Ex: 20" />
+  <div class="modale-fond" (click)="fermerReappro()">
+    <form class="modale pile" style="--espace: 1rem" (click)="$event.stopPropagation()" (ngSubmit)="confirmerReappro()">
+      <div class="modale-entete">
+        <div>
+          <h2 class="titre-m">Réapprovisionner</h2>
+          <p class="texte-doux" style="margin: 0.25rem 0 0">{{ p.nom }} · stock actuel : {{ p.stock_actuel }}</p>
+        </div>
       </div>
-      <div class="modale-actions">
-        <button class="btn-annuler" (click)="fermerReappro()">Annuler</button>
-        <button class="btn-confirmer" (click)="confirmerReappro()">Ajouter au stock</button>
+      <div class="champ"><label for="qte">Quantité à ajouter</label><input id="qte" name="qte" type="number" [(ngModel)]="quantiteReappro" min="1" placeholder="Ex. 20" autofocus /></div>
+      <div class="modale-pied">
+        <button type="button" class="btn btn-fantome" (click)="fermerReappro()">Annuler</button>
+        <button type="submit" class="btn btn-primaire" [disabled]="quantiteReappro <= 0">Ajouter au stock</button>
       </div>
-    </div>
+    </form>
   </div>
 }

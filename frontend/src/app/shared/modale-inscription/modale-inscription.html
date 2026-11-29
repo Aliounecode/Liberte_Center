@@ -1,0 +1,64 @@
+@let e = evenement();
+<div class="modale-fond" (click)="fermer.emit()" role="presentation">
+  <div class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-inscription" (click)="$event.stopPropagation()">
+    <div class="modale-entete">
+      <h2 class="titre-m" id="titre-inscription">{{ reussi() ? 'Vous êtes inscrit' : 'Participer' }}</h2>
+      <button class="btn btn-fantome btn-icone" type="button" aria-label="Fermer" (click)="fermer.emit()">
+        <app-icone nom="fermer" />
+      </button>
+    </div>
+
+    <p class="mi-titre"><b>{{ e.titre }}</b><br />
+      <span class="texte-doux">{{ e.date_debut | date: 'EEEE d MMMM, HH:mm' }}@if (e.lieu) { · {{ e.lieu }} }</span></p>
+
+    @if (reussi()) {
+      <div class="alerte alerte-succes">
+        Merci {{ f.nom }}, votre inscription est bien enregistrée pour {{ f.nb_places }} place{{ f.nb_places > 1 ? 's' : '' }}.
+        L'équipe vous contactera au {{ f.telephone }} si besoin.
+      </div>
+      <div class="modale-pied"><button class="btn btn-primaire" type="button" (click)="fermer.emit()">Fermer</button></div>
+    } @else {
+      <section class="mi-modalites">
+        <h3 class="titre-s">Modalités de participation</h3>
+        <p class="texte-doux">
+          {{ e.prix > 0 ? 'Tarif : ' + (e.prix | number) + ' F par personne.' : 'Participation gratuite.' }}
+          {{ e.modalites || 'Aucune condition particulière.' }}
+        </p>
+      </section>
+
+      <form class="pile" (ngSubmit)="valider()">
+        <div class="rangee-champs">
+          <div class="champ">
+            <label for="mi-nom">Nom complet</label>
+            <input id="mi-nom" name="nom" autocomplete="name" [(ngModel)]="f.nom" required />
+          </div>
+          <div class="champ">
+            <label for="mi-tel">Téléphone</label>
+            <input id="mi-tel" name="telephone" type="tel" autocomplete="tel" [(ngModel)]="f.telephone" placeholder="77 123 45 67" required />
+          </div>
+        </div>
+        <div class="rangee-champs">
+          <div class="champ">
+            <label for="mi-mail">E-mail (facultatif)</label>
+            <input id="mi-mail" name="email" type="email" autocomplete="email" [(ngModel)]="f.email" />
+          </div>
+          <div class="champ">
+            <label for="mi-places">Nombre de places</label>
+            <input id="mi-places" name="places" type="number" min="1" max="20" [(ngModel)]="f.nb_places" />
+          </div>
+        </div>
+        <div class="champ">
+          <label for="mi-msg">Message (facultatif)</label>
+          <textarea id="mi-msg" name="message" rows="2" [(ngModel)]="f.message"></textarea>
+        </div>
+        @if (erreur()) { <div class="alerte" role="alert">{{ erreur() }}</div> }
+        <div class="modale-pied">
+          <button class="btn btn-fantome" type="button" (click)="fermer.emit()">Annuler</button>
+          <button class="btn btn-primaire" type="submit" [disabled]="envoi()">
+            {{ envoi() ? 'Envoi…' : "Confirmer l'inscription" }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</div>

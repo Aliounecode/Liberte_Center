@@ -1,92 +1,64 @@
-<div class="page-head">
-  <span class="tag">Envol Rewards</span>
-  <h1>Mon <span class="serif-it">programme</span> de fidélité</h1>
-  <p>Gagnez des points à chaque réservation et débloquez des avantages.</p>
-</div>
+<header class="page-entete">
+  <h1 class="titre-l">Mon programme de fidélité</h1>
+  <p class="texte-doux">Gagnez des points à chaque réservation et débloquez des avantages.</p>
+</header>
 
 @if (chargement()) {
-  <div class="state">Chargement…</div>
-}
-@if (erreur()) {
-  <div class="state erreur">{{ erreur() }}</div>
-}
-
-@if (data(); as d) {
-  <!-- Carte principale : niveau + points -->
-  <div class="carte-niveau" [attr.data-niveau]="d.niveau.cle">
-    <div class="cn-top">
-      <div class="cn-badge">{{ iconeNiveau(d.niveau.cle) }}</div>
-      <div class="cn-info">
-        <span class="cn-label">Votre niveau</span>
-        <span class="cn-niveau">{{ d.niveau.nom }}</span>
+  <div class="squelette fi-sq"></div>
+} @else if (erreur()) {
+  <div class="alerte">{{ erreur() }}</div>
+} @else if (data(); as d) {
+  <section class="fi-niveau" [attr.data-niveau]="d.niveau.cle">
+    <div class="fi-haut">
+      <div>
+        <span class="fi-label">Votre niveau</span>
+        <h2 class="titre-l fi-nom">{{ d.niveau.nom }}</h2>
       </div>
-      <div class="cn-points">
-        <span class="cn-pts-val">{{ d.points }}</span>
-        <span class="cn-pts-label">points</span>
+      <div class="fi-points">
+        <b>{{ d.points }}</b>
+        <span>points</span>
       </div>
     </div>
 
     @if (d.niveau.reduction > 0) {
-      <div class="cn-avantage">
-        🎉 Vous bénéficiez de {{ d.niveau.reduction }}% de réduction sur vos réservations
-      </div>
+      <p class="fi-avantage"><app-icone nom="reduction" [taille]="18" /> {{ d.niveau.reduction }} % de réduction sur vos réservations</p>
     }
 
-    <!-- Progression vers le niveau suivant -->
     @if (d.niveau.prochain_seuil !== null) {
-      <div class="cn-progress">
-        <div class="cn-prog-head">
-          <span>Prochain niveau</span>
-          <span>{{ pointsRestants() }} points restants</span>
-        </div>
-        <div class="cn-barre">
-          <div class="cn-fill" [style.width.%]="progression()"></div>
+      <div class="fi-prog">
+        <div class="fi-prog-tete"><span>Prochain niveau</span><span>{{ pointsRestants() }} points restants</span></div>
+        <div class="progression" role="progressbar" [attr.aria-valuenow]="progression()" aria-valuemin="0" aria-valuemax="100">
+          <span [style.width.%]="progression()"></span>
         </div>
       </div>
     } @else {
-      <div class="cn-max">✨ Vous avez atteint le niveau maximum. Merci de votre fidélité !</div>
+      <p class="fi-avantage"><app-icone nom="trophee" [taille]="18" /> Niveau maximum atteint. Merci de votre fidélité.</p>
     }
-  </div>
+  </section>
 
-  <!-- Comment ça marche -->
-  <div class="explain">
-    <h3>Comment gagner des points ?</h3>
-    <div class="explain-grid">
-      <div class="ex-card">
-        <span class="ex-ic">💳</span>
-        <div>
-          <b>Réservez & payez</b>
-          <p>1 point par tranche de 1 000 F dépensée</p>
-        </div>
-      </div>
-      <div class="ex-card">
-        <span class="ex-ic">🥈</span>
-        <div>
-          <b>Niveau Fidèle</b>
-          <p>Dès 50 points : 5% de réduction</p>
-        </div>
-      </div>
-      <div class="ex-card">
-        <span class="ex-ic">🥇</span>
-        <div>
-          <b>Niveau Ambassadeur</b>
-          <p>Dès 150 points : 10% de réduction</p>
-        </div>
-      </div>
+  <section class="fi-section">
+    <h3 class="titre-m">Comment gagner des points</h3>
+    <div class="grille fi-regles">
+      <div class="carte-plate fi-regle"><app-icone nom="argent" [taille]="24" /><b>Réservez et payez</b><p class="texte-doux">1 point par tranche de 1 000 F dépensée.</p></div>
+      <div class="carte-plate fi-regle"><app-icone nom="etoile" [taille]="24" /><b>Niveau Fidèle</b><p class="texte-doux">Dès 50 points : 5 % de réduction.</p></div>
+      <div class="carte-plate fi-regle"><app-icone nom="trophee" [taille]="24" /><b>Niveau Ambassadeur</b><p class="texte-doux">Dès 150 points : 10 % de réduction.</p></div>
     </div>
-  </div>
+  </section>
 
-  <!-- Historique -->
-  @if (d.historique.length > 0) {
-    <div class="histo">
-      <h3>Historique de vos points</h3>
-      @for (h of d.historique; track $index) {
-        <div class="histo-ligne">
-          <span class="h-motif">{{ h.motif }}</span>
-          <span class="h-date">{{ h.date | date: 'dd MMM yyyy' }}</span>
-          <span class="h-pts">+{{ h.points }} pts</span>
-        </div>
-      }
-    </div>
-  }
+  <section class="fi-section">
+    <h3 class="titre-m">Historique</h3>
+    @if (d.historique.length > 0) {
+      <div class="carte fi-histo">
+        @for (h of d.historique; track $index) {
+          <div class="fi-ligne">
+            <span>{{ h.motif }}</span>
+            <small class="texte-doux">{{ h.date | date: 'd MMM yyyy' }}</small>
+            <b>+{{ h.points }} pts</b>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="etat-vide"><p class="texte-doux">Vos points apparaîtront ici après votre première réservation payée.</p></div>
+    }
+  </section>
 }

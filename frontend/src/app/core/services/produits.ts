@@ -48,4 +48,15 @@ export class ProduitsService {
       {},
     );
   }
+
+  /** Téléverse (ou remplace) la photo sur Cloudinary via le backend. */
+  televerserPhoto(id: number, fichier: File): Observable<Produit> {
+    const form = new FormData();
+    form.append('fichier', fichier);
+    return this.http.post<Produit>(`${API_URL}/produits/${id}/photo`, form);
+  }
+
+  retirerPhoto(id: number): Observable<Produit> {
+    return this.http.delete<Produit>(`${API_URL}/produits/${id}/photo`);
+  }
 }

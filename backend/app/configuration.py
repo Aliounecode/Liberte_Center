@@ -22,10 +22,31 @@ class Configuration(BaseSettings):
     # Environnement
     ENVIRONMENT: str = "development"
 
+    # Cloudinary (stockage des images). Si absent, l'upload est désactivé (503).
+    CLOUDINARY_CLOUD_NAME: str = ""
+    CLOUDINARY_API_KEY: str = ""
+    CLOUDINARY_API_SECRET: str = ""
+    CLOUDINARY_DOSSIER: str = "liberte_center"
+    TAILLE_MAX_IMAGE_MO: int = 5
+
     @property
     def origines_cors(self) -> list[str]:
         """Transforme la chaîne CORS_ORIGINS en liste d'origines."""
         return [origine.strip() for origine in self.CORS_ORIGINS.split(",")]
+
+    @property
+    def url_sqlalchemy(self) -> str:
+        """Garantit le pilote psycopg v3 quel que soit le format saisi dans .env."""
+        url = self.DATABASE_URL
+        if url.startswith("postgres://"):
+            url = url.replace("postgres://", "postgresql+psycopg://", 1)
+        elif url.startswith("postgresql://"):
+            url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+        return url
+
+    @property
+    def cloudinary_actif(self) -> bool:
+        return bool(self.CLOUDINARY_CLOUD_NAME and self.CLOUDINARY_API_KEY and self.CLOUDINARY_API_SECRET)
 
 
 # Instance unique partagée dans toute l'application

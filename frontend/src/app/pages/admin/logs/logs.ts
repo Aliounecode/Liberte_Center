@@ -1,13 +1,13 @@
 import { Component, signal, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { Icone } from '../../../shared/icone/icone';
 import { LogsService, Log } from '../../../core/services/logs';
 
 @Component({
   selector: 'app-admin-logs',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, Icone],
   templateUrl: './logs.html',
-  styleUrl: './logs.css',
 })
 export class AdminLogs implements OnInit {
   logs = signal<Log[]>([]);
@@ -30,10 +30,10 @@ export class AdminLogs implements OnInit {
   }
 
   icone(action: string): string {
-    if (action.includes('creation')) return '➕';
-    if (action.includes('modification')) return '✏️';
-    if (action.includes('desactivation')) return '🔒';
-    if (action.includes('activation')) return '🔓';
-    return '•';
+    if (action.includes('creation')) return 'plus';
+    if (action.includes('modification')) return 'crayon';
+    if (action.includes('desactivation')) return 'fermer';
+    if (action.includes('activation')) return 'check';
+    return 'journal';
   }
 }

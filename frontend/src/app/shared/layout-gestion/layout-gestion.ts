@@ -1,23 +1,33 @@
 import { Component } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
-import { AuthService } from '../../core/services/auth';
-import { DateJour } from '../date-jour/date-jour';
+import { RouterOutlet } from '@angular/router';
+import { GroupeNav, ShellPersonnel } from '../shell-personnel/shell-personnel';
 
 @Component({
   selector: 'app-layout-gestion',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DateJour],
+  imports: [RouterOutlet, ShellPersonnel],
   templateUrl: './layout-gestion.html',
-  styleUrl: './layout-gestion.css',
 })
 export class LayoutGestion {
-  constructor(
-    public auth: AuthService,
-    private router: Router,
-  ) {}
-
-  deconnexion() {
-    this.auth.deconnexion();
-    this.router.navigate(['/connexion']);
-  }
+  groupes: GroupeNav[] = [
+    {
+      titre: 'Pilotage',
+      liens: [
+        { chemin: '/gestion/dashboard', libelle: 'Tableau de bord', icone: 'tableau' },
+        { chemin: '/gestion/reservations', libelle: 'Réservations', icone: 'calendrier' },
+        { chemin: '/gestion/paiements', libelle: 'Paiements', icone: 'carte' },
+        { chemin: '/gestion/statistiques', libelle: 'Statistiques', icone: 'graphique' },
+        { chemin: '/gestion/fidelite', libelle: 'Fidélité', icone: 'trophee' },
+        { chemin: '/gestion/activite-jour', libelle: 'Activité du jour', icone: 'horloge' },
+      ],
+    },
+    {
+      titre: 'Configuration',
+      liens: [
+        { chemin: '/gestion/espaces', libelle: 'Espaces', icone: 'batiment' },
+        { chemin: '/gestion/evenements', libelle: 'Événements', icone: 'etincelle' },
+        { chemin: '/gestion/demandes-evenements', libelle: 'Demandes sur mesure', icone: 'liste' },
+      ],
+    },
+  ];
 }

@@ -1,0 +1,42 @@
+@if (chargement()) {
+  <div class="ep-grille">
+    @for (i of [1, 2, 3]; track i) { <div class="squelette ep-sq"></div> }
+  </div>
+} @else if (erreur()) {
+  <div class="alerte">Impossible de charger les événements pour le moment.
+    <button class="btn btn-sm btn-secondaire" type="button" (click)="chargement.set(true); erreur.set(false); charger()">Réessayer</button></div>
+} @else {
+  @if (actifs().length) {
+    <div class="ep-grille">
+      @for (e of actifs(); track e.id_evenement) {
+        <app-carte-evenement [evenement]="e" (participer)="choisi.set($event)" />
+      }
+    </div>
+  } @else {
+    <div class="etat-vide">
+      <app-icone nom="etincelle" [taille]="40" />
+      <h3 class="titre-s">Aucun événement prévu pour le moment</h3>
+      <p class="texte-doux">Les prochains ateliers et rencontres de Liberté Center seront annoncés ici.</p>
+    </div>
+  }
+
+  @if (termines().length) {
+    <div class="ep-termines">
+      <button type="button" class="btn btn-fantome btn-sm" [attr.aria-expanded]="termineVisible()" (click)="termineVisible.set(!termineVisible())">
+        {{ termineVisible() ? 'Masquer' : 'Voir' }} les événements passés ({{ termines().length }})
+        <app-icone nom="chevron-bas" [taille]="16" />
+      </button>
+      @if (termineVisible()) {
+        <div class="ep-grille ep-grille-passes">
+          @for (e of termines(); track e.id_evenement) {
+            <app-carte-evenement [evenement]="e" />
+          }
+        </div>
+      }
+    </div>
+  }
+}
+
+@if (choisi(); as e) {
+  <app-modale-inscription [evenement]="e" (fermer)="choisi.set(null)" (inscrit)="charger()" />
+}

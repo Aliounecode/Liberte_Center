@@ -1,28 +1,3 @@
-<div class="shell">
-  <aside class="sidebar">
-    <div class="side-logo"><span class="dot"></span><span>Café L'Envol</span></div>
-
-    <app-date-jour class="date"></app-date-jour>
-
-    <nav class="side-nav">
-      <a routerLink="/restaurant/pos" routerLinkActive="actif"
-        ><span class="ic">🛒</span> Point de vente</a
-      >
-      <a routerLink="/restaurant/commandes" routerLinkActive="actif"
-        ><span class="ic">📋</span> Commandes</a
-      >
-      <a routerLink="/restaurant/menu" routerLinkActive="actif"><span class="ic">🍽️</span> Menu</a>
-    </nav>
-    <div class="side-bottom">
-      <div class="user-chip">
-        <span class="ava">{{ auth.utilisateur()?.prenom?.charAt(0) }}</span>
-        <div class="u-info">
-          <span class="u-name">{{ auth.utilisateur()?.prenom }}</span>
-          <span class="u-role">Vendeur</span>
-        </div>
-      </div>
-      <button class="btn-out" (click)="deconnexion()">Déconnexion</button>
-    </div>
-  </aside>
-  <main class="main"><router-outlet></router-outlet></main>
-</div>
+<app-shell-personnel sousTitre="Café L'Envol" roleLibelle="Vendeur" [groupes]="groupes">
+  <router-outlet />
+</app-shell-personnel>

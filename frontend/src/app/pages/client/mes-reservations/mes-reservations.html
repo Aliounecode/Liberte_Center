@@ -1,65 +1,55 @@
-<div class="page-head">
-  <span class="tag">Votre espace</span>
-  <h1>Mes <span class="serif-it">réservations</span></h1>
-  <p>Suivez l'état de vos demandes et gérez vos réservations.</p>
-</div>
+<header class="page-entete">
+  <h1 class="titre-l">Mes réservations</h1>
+  <p class="texte-doux">Suivez l'état de vos demandes et gérez vos réservations.</p>
+</header>
 
 @if (chargement()) {
-  <div class="state">Chargement…</div>
-}
-
-@if (erreur()) {
-  <div class="state erreur">{{ erreur() }}</div>
-}
-
-@if (!chargement() && !erreur()) {
-  @if (reservations().length === 0) {
-    <div class="vide">
-      <div class="vide-ic">📅</div>
-      <h3>Aucune réservation pour le moment</h3>
-      <p>Réservez votre premier espace dès maintenant.</p>
-      <a routerLink="/espaces" class="btn-vide">Découvrir les espaces →</a>
-    </div>
-  } @else {
-    <div class="liste">
-      @for (resa of reservations(); track resa.id_reservation) {
-        <div class="resa-card">
-          <div class="resa-main">
-            <div class="resa-espaces">
-              @for (e of resa.espaces; track e.id_espace) {
-                <span class="esp-tag">{{ e.nom }}</span>
-              }
-            </div>
-            <div class="resa-dates">
-              <span class="dlabel">Du</span> {{ resa.date_debut | date: 'dd MMM yyyy' }}
-              <span class="dlabel">au</span> {{ resa.date_fin | date: 'dd MMM yyyy' }}
-              <span class="type-pill">{{ libelleType(resa.type_location) }}</span>
-            </div>
+  <div class="pile">
+    @for (i of [1, 2, 3]; track i) {
+      <div class="squelette mr-sq"></div>
+    }
+  </div>
+} @else if (erreur()) {
+  <div class="alerte">{{ erreur() }}</div>
+} @else if (reservations().length === 0) {
+  <div class="etat-vide">
+    <app-icone nom="calendrier" [taille]="40" />
+    <h3 class="titre-s">Aucune réservation pour le moment</h3>
+    <p class="texte-doux">Réservez votre premier espace dès maintenant.</p>
+    <a routerLink="/app/espaces" class="btn btn-primaire">Découvrir les espaces</a>
+  </div>
+} @else {
+  <div class="pile">
+    @for (resa of reservations(); track resa.id_reservation) {
+      <article class="carte mr-carte">
+        <div class="mr-principal">
+          <div class="rangee mr-espaces">
+            @for (e of resa.espaces; track e.id_espace) {
+              <span class="puce">{{ e.nom }}</span>
+            }
           </div>
-
-          <div class="resa-side">
-            <div class="resa-montant">
-              <b>{{ resa.montant_total | number }} F</b>
-              @if (resa.montant_acompte && resa.type_location !== 'demi_journee') {
-                <span class="acompte-info">Acompte : {{ resa.montant_acompte | number }} F</span>
-              }
-            </div>
-            <span class="statut" [attr.data-statut]="resa.statut">{{
-              libelleStatut(resa.statut)
-            }}</span>
+          <p class="mr-dates">
+            {{ resa.date_debut | date: 'd MMM yyyy' }} <app-icone nom="fleche-droite" [taille]="14" />
+            {{ resa.date_fin | date: 'd MMM yyyy' }}
+            <span class="badge">{{ libelleType(resa.type_location) }}</span>
+          </p>
+        </div>
+        <div class="mr-cote">
+          <div class="mr-montant">
+            <b>{{ resa.montant_total | number }} F</b>
+            @if (resa.montant_acompte && resa.type_location !== 'demi_journee') {
+              <small class="texte-doux">Acompte : {{ resa.montant_acompte | number }} F</small>
+            }
           </div>
-
+          <span class="badge" [attr.data-statut]="resa.statut">{{ libelleStatut(resa.statut) }}</span>
           @if (resa.statut === 'en_attente') {
-            <button
-              class="btn-annuler"
-              (click)="annuler(resa.id_reservation)"
-              [disabled]="annulationEnCours() === resa.id_reservation"
-            >
-              {{ annulationEnCours() === resa.id_reservation ? '…' : 'Annuler' }}
+            <button type="button" class="btn btn-danger btn-sm" (click)="annuler(resa.id_reservation)"
+              [disabled]="annulationEnCours() === resa.id_reservation">
+              {{ annulationEnCours() === resa.id_reservation ? 'Annulation…' : 'Annuler' }}
             </button>
           }
         </div>
-      }
-    </div>
-  }
+      </article>
+    }
+  </div>
 }

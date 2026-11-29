@@ -31,4 +31,15 @@ export class EspacesService {
   supprimer(id: number): Observable<void> {
     return this.http.delete<void>(`${API_URL}/espaces/${id}`);
   }
+
+  /** Téléverse (ou remplace) la photo sur Cloudinary via le backend. */
+  televerserPhoto(id: number, fichier: File): Observable<Espace> {
+    const form = new FormData();
+    form.append('fichier', fichier);
+    return this.http.post<Espace>(`${API_URL}/espaces/${id}/photo`, form);
+  }
+
+  retirerPhoto(id: number): Observable<Espace> {
+    return this.http.delete<Espace>(`${API_URL}/espaces/${id}/photo`);
+  }
 }

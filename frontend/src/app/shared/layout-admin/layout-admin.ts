@@ -1,22 +1,21 @@
 import { Component } from '@angular/core';
-import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
-import { AuthService } from '../../core/services/auth';
-import { DateJour } from '../date-jour/date-jour';
+import { RouterOutlet } from '@angular/router';
+import { GroupeNav, ShellPersonnel } from '../shell-personnel/shell-personnel';
 
 @Component({
   selector: 'app-layout-admin',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DateJour],
+  imports: [RouterOutlet, ShellPersonnel],
   templateUrl: './layout-admin.html',
-  styleUrl: './layout-admin.css',
 })
 export class LayoutAdmin {
-  constructor(
-    public auth: AuthService,
-    private router: Router,
-  ) {}
-  deconnexion() {
-    this.auth.deconnexion();
-    this.router.navigate(['/connexion']);
-  }
+  groupes: GroupeNav[] = [
+    {
+      titre: 'Système',
+      liens: [
+        { chemin: '/admin/utilisateurs', libelle: 'Utilisateurs', icone: 'utilisateurs' },
+        { chemin: '/admin/logs', libelle: "Journal d'audit", icone: 'journal' },
+      ],
+    },
+  ];
 }

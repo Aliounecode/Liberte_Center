@@ -1,18 +1,16 @@
-:host {
-  display: block;
-}
 .date-jour {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: var(--color-cream);
-  border: 1px solid rgba(26, 23, 20, 0.1);
-  padding: 8px 16px;
-  border-radius: 100px;
-  font-size: 13.5px;
+  gap: 0.55rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  color: var(--color-ink-soft);
+  color: inherit;
+  opacity: 0.8;
 }
-.dj-ic {
-  font-size: 14px;
+.point {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--menthe-400);
+  box-shadow: 0 0 0 3px rgb(63 224 176 / 0.22);
 }

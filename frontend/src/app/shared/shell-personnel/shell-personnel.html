@@ -1,0 +1,74 @@
+<div class="coque" [class.reduit]="reduit()">
+  <!-- Barre du haut (mobile) -->
+  <header class="barre-mobile sans-impression">
+    <button type="button" class="btn btn-fantome btn-icone" (click)="tiroirOuvert.set(true)" aria-label="Ouvrir le menu">
+      <app-icone nom="menu" />
+    </button>
+    <app-logo [sousTitre]="sousTitre()" />
+    <button type="button" class="btn btn-fantome btn-icone" (click)="theme.basculer()" aria-label="Changer de thème">
+      <app-icone [nom]="theme.theme() === 'nuit' ? 'soleil' : 'lune'" />
+    </button>
+  </header>
+
+  @if (tiroirOuvert()) {
+    <div class="voile-tiroir" (click)="tiroirOuvert.set(false)"></div>
+  }
+
+  <aside class="menu sans-impression" [class.ouvert]="tiroirOuvert()">
+    <div class="menu-tete">
+      <app-logo [sousTitre]="sousTitre()" [compact]="reduit()" [surSombre]="true" />
+      <button
+        type="button"
+        class="reduire"
+        (click)="basculerReduit()"
+        [attr.aria-label]="reduit() ? 'Déplier le menu' : 'Replier le menu'"
+      >
+        <app-icone nom="panneau" [taille]="18" />
+      </button>
+      <button type="button" class="fermer-tiroir" (click)="tiroirOuvert.set(false)" aria-label="Fermer le menu">
+        <app-icone nom="fermer" [taille]="20" />
+      </button>
+    </div>
+
+    @if (!reduit()) {
+      <app-date-jour class="menu-date" />
+    }
+
+    <nav class="menu-nav" aria-label="Navigation principale">
+      @for (groupe of groupes(); track $index) {
+        <div class="groupe">
+          @if (groupe.titre && !reduit()) {
+            <span class="groupe-titre">{{ groupe.titre }}</span>
+          }
+          @for (lien of groupe.liens; track lien.chemin) {
+            <a [routerLink]="lien.chemin" routerLinkActive="actif" class="lien" [attr.title]="reduit() ? lien.libelle : null">
+              <app-icone [nom]="lien.icone" [taille]="20" />
+              <span class="lien-texte">{{ lien.libelle }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <div class="menu-pied">
+      <button type="button" class="lien lien-bouton" (click)="theme.basculer()">
+        <app-icone [nom]="theme.theme() === 'nuit' ? 'soleil' : 'lune'" [taille]="20" />
+        <span class="lien-texte">{{ theme.theme() === 'nuit' ? 'Thème clair' : 'Thème sombre' }}</span>
+      </button>
+      <div class="utilisateur">
+        <span class="avatar">{{ auth.utilisateur()?.prenom?.charAt(0) }}</span>
+        <div class="utilisateur-infos">
+          <b>{{ auth.utilisateur()?.prenom }} {{ auth.utilisateur()?.nom }}</b>
+          <small>{{ roleLibelle() }}</small>
+        </div>
+        <button type="button" class="deco" (click)="deconnexion()" aria-label="Se déconnecter" title="Se déconnecter">
+          <app-icone nom="deconnexion" [taille]="18" />
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="contenu">
+    <ng-content />
+  </main>
+</div>

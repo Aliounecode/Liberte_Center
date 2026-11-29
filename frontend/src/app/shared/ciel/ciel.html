@@ -1,0 +1,82 @@
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Crépuscule sur l'océan Atlantique à Dakar, des hirondelles s'envolent face au soleil couchant">
+  <defs>
+    <linearGradient id="ciel-fond" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#060820" />
+      <stop offset="0.28" stop-color="#14186b" />
+      <stop offset="0.5" stop-color="#6b2490" />
+      <stop offset="0.66" stop-color="#e11d63" />
+      <stop offset="0.74" stop-color="#ff8a4c" />
+      <stop offset="0.78" stop-color="#ffc247" />
+    </linearGradient>
+    <linearGradient id="ciel-mer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1a6e" />
+      <stop offset="0.35" stop-color="#10124a" />
+      <stop offset="1" stop-color="#05061a" />
+    </linearGradient>
+    <radialGradient id="ciel-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffd27a" stop-opacity="0.85" />
+      <stop offset="0.35" stop-color="#ff7a4c" stop-opacity="0.4" />
+      <stop offset="1" stop-color="#e11d63" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ciel-soleil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe7a3" />
+      <stop offset="0.55" stop-color="#ffb457" />
+      <stop offset="1" stop-color="#ff6f61" />
+    </linearGradient>
+    <path id="oiseau" d="M-22 0 Q-11 -13 0 0 Q11 -13 22 0" fill="none" stroke="#080a26" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#ciel-fond)" />
+
+  <g class="etoiles">
+    @for (e of etoiles; track $index) {
+      <circle [attr.cx]="e.x" [attr.cy]="e.y" [attr.r]="e.r" fill="#fff" [style.animation-delay.s]="e.d" />
+    }
+  </g>
+
+  <g class="couche couche-soleil">
+    <circle cx="1080" cy="655" r="440" fill="url(#ciel-halo)" />
+    <circle class="soleil" cx="1080" cy="655" r="124" fill="url(#ciel-soleil)" />
+  </g>
+
+  <g fill="#fff" opacity="0.16" class="couche couche-nuages">
+    <rect x="180" y="400" width="520" height="7" rx="3.5" />
+    <rect x="260" y="424" width="340" height="5" rx="2.5" />
+    <rect x="1020" y="372" width="440" height="7" rx="3.5" />
+    <rect x="1120" y="398" width="260" height="5" rx="2.5" />
+  </g>
+
+  <rect y="660" width="1600" height="240" fill="url(#ciel-mer)" />
+  <rect y="658" width="1600" height="3" fill="#ffc247" opacity="0.7" />
+
+  <g class="reflets">
+    @for (r of reflets; track $index) {
+      <rect
+        [attr.x]="1080 - r.l / 2 + r.o"
+        [attr.y]="r.y"
+        [attr.width]="r.l"
+        height="3"
+        rx="1.5"
+        [attr.fill]="$index % 3 === 0 ? '#ffd27a' : '#ff7aa8'"
+        [style.animation-delay.s]="r.d"
+      />
+    }
+  </g>
+
+  <g class="couche couche-oiseaux">
+    @for (o of oiseaux; track $index) {
+      <g
+        class="oiseau"
+        [style.--x.px]="o.x"
+        [style.--y.px]="o.y"
+        [style.--dx.px]="o.dx"
+        [style.--dy.px]="o.dy"
+        [style.--s]="o.s"
+        [style.--delai.s]="o.d"
+        [style.--batt.s]="o.b"
+      >
+        <g class="envol"><g class="battement"><use href="#oiseau" /></g></g>
+      </g>
+    }
+  </g>
+</svg>

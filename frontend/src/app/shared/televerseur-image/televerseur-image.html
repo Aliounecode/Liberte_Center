@@ -1,0 +1,44 @@
+<div
+  class="zone"
+  [class.survol]="survol()"
+  [class.encours]="enCours()"
+  (dragover)="survolDeposer($event)"
+  (dragleave)="survol.set(false)"
+  (drop)="deposer($event)"
+>
+  <div class="visuel apercu">
+    @if (apercu(); as src) {
+      @if (apercuLocal()) {
+        <img [src]="src" alt="Aperçu de la photo" class="local" />
+      } @else {
+        <app-image [url]="src" alt="Photo actuelle" [largeur]="640" />
+      }
+    } @else {
+      <app-motif [graine]="graine()" />
+      <span class="invite"><app-icone nom="image" [taille]="26" /></span>
+    }
+    @if (enCours()) {
+      <span class="voile"><span class="chargeur"></span>Envoi en cours…</span>
+    }
+  </div>
+
+  <div class="actions">
+    <label class="btn btn-secondaire btn-sm">
+      <app-icone nom="televerser" [taille]="16" />
+      {{ apercu() ? 'Remplacer' : 'Choisir une image' }}
+      <input
+        class="visuellement-cache"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        [disabled]="enCours()"
+        (change)="choisir($event)"
+      />
+    </label>
+    @if (apercu()) {
+      <button type="button" class="btn btn-fantome btn-sm" (click)="retirerImage()" [disabled]="enCours()">
+        <app-icone nom="corbeille" [taille]="16" /> Retirer
+      </button>
+    }
+  </div>
+  <p class="aide">{{ libelle() }} · glissez une image ici · JPEG, PNG ou WebP · 5 Mo max</p>
+</div>

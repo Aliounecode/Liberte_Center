@@ -8,9 +8,11 @@ import bcrypt
 from jose import jwt, JWTError
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.orm import Session
 
 from app.configuration import configuration
-from app.base_de_donnees import obtenir_connexion
+from app.base_de_donnees import obtenir_session
+from app.modeles.utilisateur import Utilisateur
 
 
 # --- Hachage des mots de passe (bcrypt directement, sans passlib) ---
@@ -58,11 +60,11 @@ _exception_identifiants = HTTPException(
 
 def utilisateur_courant(
     jeton: str = Depends(oauth2_scheme),
-    conn=Depends(obtenir_connexion),
-) -> dict:
+    session: Session = Depends(obtenir_session),
+) -> Utilisateur:
     """
     Dépendance FastAPI : décode le JWT, vérifie l'utilisateur en base
-    et retourne ses informations (sans le mot de passe).
+    et retourne l'objet Utilisateur.
     """
     try:
         charge = jwt.decode(
@@ -71,28 +73,18 @@ def utilisateur_courant(
         id_utilisateur = charge.get("sub")
         if id_utilisateur is None:
             raise _exception_identifiants
-    except JWTError:
+        id_utilisateur = int(id_utilisateur)
+    except (JWTError, ValueError):
         raise _exception_identifiants
 
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT id_utilisateur, nom, prenom, email, telephone, role, actif
-            FROM utilisateurs
-            WHERE id_utilisateur = %s
-            """,
-            (int(id_utilisateur),),
-        )
-        utilisateur = cur.fetchone()
-
+    utilisateur = session.get(Utilisateur, id_utilisateur)
     if utilisateur is None:
         raise _exception_identifiants
-    if not utilisateur["actif"]:
+    if not utilisateur.actif:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Ce compte est désactivé",
         )
-
     return utilisateur
 
 
@@ -104,8 +96,8 @@ def exiger_roles(*roles_autorises: str):
     Usage :
         @router.get("/admin", dependencies=[Depends(exiger_roles("admin"))])
     """
-    def verificateur(utilisateur: dict = Depends(utilisateur_courant)) -> dict:
-        if utilisateur["role"] not in roles_autorises:
+    def verificateur(utilisateur: Utilisateur = Depends(utilisateur_courant)) -> Utilisateur:
+        if utilisateur.role not in roles_autorises:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Vous n'avez pas les droits nécessaires pour cette action",

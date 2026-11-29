@@ -23,6 +23,9 @@ import { GestionStatistiques } from './pages/gestion/statistiques/statistiques';
 import { Fidelite } from './pages/client/fidelite/fidelite';
 import { GestionFidelite } from './pages/gestion/fidelite/fidelite';
 import { GestionActiviteJour } from './pages/gestion/activite-jour/activite-jour';
+import { EvenementsClient } from './pages/client/evenements/evenements';
+import { GestionEvenements } from './pages/gestion/evenements/evenements';
+import { GestionDemandesEvenements } from './pages/gestion/demandes-evenements/demandes-evenements';
 
 export const routes: Routes = [
   // Page d'accueil publique (landing)
@@ -39,6 +42,7 @@ export const routes: Routes = [
       { path: 'espaces', component: Espaces },
       { path: 'reserver/:id', component: Reserver },
       { path: 'mes-reservations', component: MesReservations },
+      { path: 'evenements', component: EvenementsClient },
       { path: 'fidelite', component: Fidelite },
       { path: '', redirectTo: 'espaces', pathMatch: 'full' },
     ],
@@ -56,6 +60,8 @@ export const routes: Routes = [
       { path: 'statistiques', component: GestionStatistiques },
       { path: 'fidelite', component: GestionFidelite },
       { path: 'espaces', component: GestionEspaces },
+      { path: 'evenements', component: GestionEvenements },
+      { path: 'demandes-evenements', component: GestionDemandesEvenements },
       { path: 'activite-jour', component: GestionActiviteJour },
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
     ],

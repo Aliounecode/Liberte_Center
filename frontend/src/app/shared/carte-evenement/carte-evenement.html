@@ -1,0 +1,46 @@
+@let e = evenement();
+<article class="carte-ev" [class.termine]="termine()">
+  <div class="visuel ev-visuel">
+    <app-motif [graine]="e.id_evenement + 40" />
+    <app-image [url]="e.photo_url" [alt]="e.titre" [largeur]="640" tailles="(min-width: 900px) 380px, 90vw" />
+    <span class="badge ev-statut" [attr.data-ton]="tonStatut()" [class.pulse]="e.statut === 'en_cours'">{{ libelleStatut() }}</span>
+    <time class="ev-date" [attr.datetime]="e.date_debut">
+      <b>{{ e.date_debut | date: 'd' }}</b>
+      <span>{{ e.date_debut | date: 'MMM' }}</span>
+    </time>
+  </div>
+
+  <div class="ev-corps">
+    <p class="ev-type">{{ libelleType() }}</p>
+    <h3 class="titre-s ev-titre">{{ e.titre }}</h3>
+    @if (e.description) {
+      <p class="texte-doux ev-desc">{{ e.description }}</p>
+    }
+    <ul class="ev-infos">
+      <li><app-icone nom="horloge" [taille]="16" />
+        {{ e.date_debut | date: 'EEEE d MMMM, HH:mm' }} – {{ e.date_fin | date: 'HH:mm' }}</li>
+      @if (e.lieu) {
+        <li><app-icone nom="localisation" [taille]="16" /> {{ e.lieu }}</li>
+      }
+    </ul>
+
+    <div class="ev-pied">
+      <div class="ev-prix">
+        <b>{{ e.prix > 0 ? (e.prix | number) + ' F' : 'Gratuit' }}</b>
+        @if (!termine()) {
+          <small>
+            @if (!e.inscription_ouverte) { Inscriptions closes }
+            @else if (e.places_restantes === null) { Places illimitées }
+            @else if (complet()) { Complet }
+            @else { {{ e.places_restantes }} place{{ e.places_restantes! > 1 ? 's' : '' }} restante{{ e.places_restantes! > 1 ? 's' : '' }} }
+          </small>
+        } @else {
+          <small>{{ e.places_prises }} participant{{ e.places_prises > 1 ? 's' : '' }}</small>
+        }
+      </div>
+      @if (inscriptionPossible()) {
+        <button type="button" class="btn btn-primaire btn-sm" (click)="participer.emit(e)">Participer</button>
+      }
+    </div>
+  </div>
+</article>

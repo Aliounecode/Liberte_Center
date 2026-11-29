@@ -1,12 +1,13 @@
 import { Component, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Icone } from '../../../shared/icone/icone';
 import { StatistiquesService, ActiviteJour } from '../../../core/services/statistiques';
 
 @Component({
   selector: 'app-activite-jour',
   standalone: true,
-  imports: [DecimalPipe, FormsModule],
+  imports: [DecimalPipe, FormsModule, Icone],
   templateUrl: './activite-jour.html',
   styleUrl: './activite-jour.css',
 })

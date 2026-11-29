@@ -1,0 +1,87 @@
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 300;
+  display: grid;
+  gap: 0.6rem;
+  width: min(92vw, 440px);
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem 0.75rem 0.75rem;
+  background: var(--indigo-900);
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: var(--r-m);
+  box-shadow: var(--ombre-l);
+  font-weight: 600;
+  font-size: 0.93rem;
+  animation: toast-entree 420ms var(--ressort) both;
+}
+@keyframes toast-entree {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+.toast-icone {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  flex: none;
+  background: var(--menthe-400);
+  color: var(--indigo-900);
+}
+.toast[data-type='erreur'] .toast-icone {
+  background: var(--bissap-300);
+}
+.toast[data-type='info'] .toast-icone {
+  background: #a3a9ff;
+}
+.toast-texte {
+  flex: 1;
+}
+.toast-fermer {
+  border: 0;
+  background: transparent;
+  color: rgb(255 255 255 / 0.6);
+  display: grid;
+  place-items: center;
+  padding: 0.25rem;
+  border-radius: 50%;
+}
+.toast-fermer:hover {
+  color: #fff;
+}
+.confirmation {
+  width: min(100%, 440px);
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+}
+.confirmation .modale-pied {
+  justify-content: center;
+  margin-top: 0.75rem;
+}
+.conf-icone {
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 50%;
+  background: var(--info-fond);
+  color: var(--accent);
+}
+.conf-icone.danger {
+  background: var(--danger-fond);
+  color: var(--danger);
+}

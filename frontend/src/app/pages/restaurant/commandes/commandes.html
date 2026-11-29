@@ -1,83 +1,67 @@
-<div class="wrap">
-  <div class="head">
-    <h1>Commandes</h1>
-    <p>Suivez et faites avancer les commandes du Café L'Envol.</p>
-  </div>
-
-  <div class="tabs">
-    <button [class.actif]="filtre() === 'actives'" (click)="filtre.set('actives')">En cours</button>
-    <button [class.actif]="filtre() === 'servie'" (click)="filtre.set('servie')">Servies</button>
-    <button [class.actif]="filtre() === 'annulee'" (click)="filtre.set('annulee')">Annulées</button>
-    <button [class.actif]="filtre() === 'toutes'" (click)="filtre.set('toutes')">Toutes</button>
-  </div>
+<div class="page">
+  <header class="page-entete">
+    <div>
+      <h1 class="titre-l">Commandes</h1>
+      <p>Faites avancer les commandes du Café L'Envol, de la préparation au service.</p>
+    </div>
+    <div class="segments">
+      <button [class.actif]="filtre() === 'actives'" (click)="filtre.set('actives')">En cours</button>
+      <button [class.actif]="filtre() === 'servie'" (click)="filtre.set('servie')">Servies</button>
+      <button [class.actif]="filtre() === 'annulee'" (click)="filtre.set('annulee')">Annulées</button>
+      <button [class.actif]="filtre() === 'toutes'" (click)="filtre.set('toutes')">Toutes</button>
+    </div>
+  </header>
 
   @if (chargement()) {
-    <div class="state">Chargement…</div>
-  }
-  @if (erreur()) {
-    <div class="state erreur">{{ erreur() }}</div>
-  }
-
-  @if (!chargement() && !erreur()) {
-    @if (filtrees().length === 0) {
-      <div class="vide">Aucune commande dans cette catégorie.</div>
-    } @else {
-      <div class="grille">
-        @for (cmd of filtrees(); track cmd.id_commande) {
-          <div class="cmd-card" [attr.data-statut]="cmd.statut">
-            <div class="cmd-top">
-              <span class="cmd-id">#{{ cmd.id_commande }}</span>
-              <span class="cmd-heure">{{ cmd.date_commande | date: 'HH:mm' }}</span>
-              <span class="cmd-statut" [attr.data-statut]="cmd.statut">{{
-                libelleStatut(cmd.statut)
-              }}</span>
+    <div class="grille" style="--min: 260px">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="squelette" style="height: 14rem; border-radius: var(--r-l)"></div>
+      }
+    </div>
+  } @else if (filtrees().length === 0) {
+    <div class="etat-vide">
+      <span class="etat-vide-icone"><app-icone nom="liste" /></span>
+      <h3>Aucune commande ici</h3>
+      <p>Les commandes enregistrées depuis le point de vente apparaîtront dans cette liste.</p>
+    </div>
+  } @else {
+    <div class="grille" style="--min: 260px">
+      @for (cmd of filtrees(); track cmd.id_commande) {
+        <article class="carte pile" style="--espace: 0.85rem">
+          <div class="rangee rangee-espacee">
+            <div class="rangee" style="--espace: 0.6rem">
+              <b class="titre-s">#{{ cmd.id_commande }}</b>
+              <span class="texte-doux">{{ cmd.date_commande | date: 'HH:mm' }}</span>
             </div>
-            <div class="cmd-lignes">
-              @for (l of cmd.lignes; track l.id_produit) {
-                <div class="cmd-ligne">
-                  <span class="q">{{ l.quantite }}×</span> {{ l.nom_produit }}
-                </div>
-              }
-            </div>
-            @if (cmd.client_nom) {
-              <div class="cmd-client">👤 {{ cmd.client_nom }}</div>
-            }
-            @if (cmd.vendeur_nom) {
-              <div class="cmd-vendeur">Servi par {{ cmd.vendeur_nom }}</div>
-            }
-            <div class="cmd-total">{{ cmd.montant_total | number }} F</div>
-            @if (cmd.statut === 'en_preparation' || cmd.statut === 'prete') {
-              <div class="cmd-actions">
-                @if (cmd.statut === 'en_preparation') {
-                  <button
-                    class="btn-prete"
-                    (click)="changerStatut(cmd.id_commande, 'prete')"
-                    [disabled]="actionEnCours() === cmd.id_commande"
-                  >
-                    Marquer prête
-                  </button>
-                }
-                @if (cmd.statut === 'prete') {
-                  <button
-                    class="btn-servie"
-                    (click)="changerStatut(cmd.id_commande, 'servie')"
-                    [disabled]="actionEnCours() === cmd.id_commande"
-                  >
-                    Marquer servie
-                  </button>
-                }
-                <button
-                  class="btn-annuler"
-                  (click)="changerStatut(cmd.id_commande, 'annulee')"
-                  [disabled]="actionEnCours() === cmd.id_commande"
-                >
-                  Annuler
-                </button>
-              </div>
-            }
+            <span class="badge" [attr.data-statut]="cmd.statut">{{ libelleStatut(cmd.statut) }}</span>
           </div>
-        }
-      </div>
-    }
+          <ul class="pile" style="--espace: 0.3rem; list-style: none; margin: 0; padding: 0">
+            @for (l of cmd.lignes; track l.id_produit) {
+              <li><b>{{ l.quantite }}×</b> {{ l.nom_produit }}</li>
+            }
+          </ul>
+          @if (cmd.client_nom || cmd.vendeur_nom) {
+            <p class="texte-doux" style="margin: 0; font-size: 0.88rem">
+              @if (cmd.client_nom) { Client : {{ cmd.client_nom }} }
+              @if (cmd.vendeur_nom) { · Servi par {{ cmd.vendeur_nom }} }
+            </p>
+          }
+          <div class="rangee rangee-espacee" style="border-top: 1px solid var(--trait); padding-top: 0.75rem">
+            <span class="texte-doux">Total</span>
+            <b class="titre-s">{{ cmd.montant_total | number }} F</b>
+          </div>
+          @if (cmd.statut === 'en_preparation' || cmd.statut === 'prete') {
+            <div class="rangee">
+              @if (cmd.statut === 'en_preparation') {
+                <button class="btn btn-primaire btn-sm" (click)="changerStatut(cmd.id_commande, 'prete')" [disabled]="actionEnCours() === cmd.id_commande">Marquer prête</button>
+              } @else {
+                <button class="btn btn-primaire btn-sm" (click)="changerStatut(cmd.id_commande, 'servie')" [disabled]="actionEnCours() === cmd.id_commande">Marquer servie</button>
+              }
+              <button class="btn btn-fantome btn-sm" (click)="changerStatut(cmd.id_commande, 'annulee')" [disabled]="actionEnCours() === cmd.id_commande">Annuler</button>
+            </div>
+          }
+        </article>
+      }
+    </div>
   }
 </div>

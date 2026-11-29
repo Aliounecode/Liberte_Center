@@ -1,39 +1,40 @@
 """
-Connexion à la base de données PostgreSQL via psycopg v3.
-Utilise un pool de connexions pour de meilleures performances.
+Connexion à PostgreSQL via SQLAlchemy 2.0 (pilote psycopg v3).
+Fournit : le moteur, la fabrique de sessions, la classe de base des modèles
+et la dépendance FastAPI `obtenir_session`.
 """
-from psycopg_pool import ConnectionPool # type: ignore
-from psycopg.rows import dict_row # type: ignore
+from typing import Iterator
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.configuration import configuration
 
-
-# psycopg v3 attend une URL au format "postgresql://" et non "postgresql+psycopg://"
-# (le suffixe +psycopg est une convention SQLAlchemy). On le retire ici.
-_url_psycopg = configuration.DATABASE_URL.replace("postgresql+psycopg://", "postgresql://")
-
-# Pool de connexions partagé.
-# open=False : on ouvre explicitement au démarrage de l'app (voir main.py)
-# pour pouvoir afficher un message d'erreur clair si la base est injoignable.
-pool = ConnectionPool(
-    conninfo=_url_psycopg,
-    min_size=1,
-    max_size=10,
-    open=False,
-    kwargs={"row_factory": dict_row},  # chaque ligne retournée sous forme de dictionnaire
+# pool_pre_ping : évite les connexions mortes (Supabase / Render ferment les inactives)
+moteur = create_engine(
+    configuration.url_sqlalchemy,
+    pool_size=5,
+    max_overflow=5,
+    pool_pre_ping=True,
 )
 
+FabriqueSession = sessionmaker(bind=moteur, autoflush=False, expire_on_commit=False)
 
-def obtenir_connexion():
+
+class Base(DeclarativeBase):
+    """Classe de base de tous les modèles SQLAlchemy."""
+
+
+def obtenir_session() -> Iterator[Session]:
     """
-    Dépendance FastAPI : fournit une connexion du pool.
-    La connexion est automatiquement rendue au pool après usage.
+    Dépendance FastAPI : une session par requête, fermée automatiquement.
+    Les routes appellent `session.commit()` explicitement ; en cas d'exception,
+    la transaction en cours est annulée à la fermeture.
 
-    Usage dans une route :
+    Usage :
         @router.get("/exemple")
-        def exemple(conn = Depends(obtenir_connexion)):
-            with conn.cursor() as cur:
-                cur.execute("SELECT ...")
+        def exemple(session: Session = Depends(obtenir_session)):
+            ...
     """
-    with pool.connection() as conn:
-        yield conn
+    with FabriqueSession() as session:
+        yield session

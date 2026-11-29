@@ -3,11 +3,14 @@ import { EspacesService } from '../../../core/services/espaces';
 import { Espace } from '../../../core/models/espace';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { Icone } from '../../../shared/icone/icone';
+import { Image } from '../../../shared/image/image';
+import { Motif } from '../../../shared/motif/motif';
 
 @Component({
   selector: 'app-espaces',
   standalone: true,
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, RouterLink, Icone, Image, Motif],
   templateUrl: './espaces.html',
   styleUrl: './espaces.css',
 })
@@ -31,14 +34,4 @@ export class Espaces implements OnInit {
     });
   }
 
-  // Petit helper pour choisir une icône selon le type
-  icone(type: string): string {
-    const t = type.toLowerCase();
-    if (t.includes('bureau')) return '🪑';
-    if (t.includes('reunion') || t.includes('réunion')) return '👥';
-    if (t.includes('open')) return '🌐';
-    if (t.includes('studio')) return '🎨';
-    if (t.includes('conf')) return '✦';
-    return '🏢';
-  }
 }

@@ -3,25 +3,29 @@ Utilitaire de journalisation des actions sensibles (audit).
 """
 from typing import Optional
 
+from sqlalchemy.orm import Session
+
+from app.modeles.log_admin import LogAdmin
+
 
 def enregistrer_log(
-    conn,
+    session: Session,
     id_utilisateur: Optional[int],
     action: str,
     cible_type: Optional[str] = None,
     cible_id: Optional[int] = None,
     details: Optional[str] = None,
-):
+) -> None:
     """
-    Enregistre une action dans le journal d'audit.
-    À appeler dans la même transaction que l'action concernée.
-    Ne fait pas de commit : c'est l'appelant qui commit.
+    Ajoute une entrée au journal d'audit dans la session courante.
+    Ne commit pas : l'appelant commit, pour rester dans la même transaction que l'action.
     """
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            INSERT INTO logs_admin (id_utilisateur, action, cible_type, cible_id, details)
-            VALUES (%s, %s, %s, %s, %s)
-            """,
-            (id_utilisateur, action, cible_type, cible_id, details),
+    session.add(
+        LogAdmin(
+            id_utilisateur=id_utilisateur,
+            action=action,
+            cible_type=cible_type,
+            cible_id=cible_id,
+            details=details,
         )
+    )

@@ -2,6 +2,10 @@ import { Component, signal, computed, OnInit } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ProduitsService, Produit } from '../../../core/services/produits';
 import { CommandesService } from '../../../core/services/commandes';
+import { NotificationsService } from '../../../core/services/notifications';
+import { Icone } from '../../../shared/icone/icone';
+import { Image } from '../../../shared/image/image';
+import { Motif } from '../../../shared/motif/motif';
 
 interface LignePanier {
   produit: Produit;
@@ -11,7 +15,7 @@ interface LignePanier {
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, Icone, Image, Motif],
   templateUrl: './pos.html',
   styleUrl: './pos.css',
 })
@@ -23,8 +27,14 @@ export class Pos implements OnInit {
 
   panier = signal<LignePanier[]>([]);
   envoi = signal(false);
-  message = signal<string | null>(null);
   modePaiement = signal<string>('wave');
+  modes = [
+    { valeur: 'wave', libelle: 'Wave' },
+    { valeur: 'orange_money', libelle: 'Orange Money' },
+    { valeur: 'free_money', libelle: 'Free Money' },
+    { valeur: 'especes', libelle: 'Espèces' },
+  ];
+  panierOuvert = signal(false);
 
   produitsFiltres = computed(() => {
     const cat = this.categorieActive();
@@ -41,6 +51,7 @@ export class Pos implements OnInit {
   constructor(
     private produitsService: ProduitsService,
     private commandesService: CommandesService,
+    private notifications: NotificationsService,
   ) {}
 
   ngOnInit() {
@@ -49,7 +60,10 @@ export class Pos implements OnInit {
         this.produits.set(data);
         this.chargement.set(false);
       },
-      error: () => this.chargement.set(false),
+      error: () => {
+        this.chargement.set(false);
+        this.notifications.erreur('Impossible de charger le menu.');
+      },
     });
     this.produitsService.categories().subscribe({
       next: (cats) => this.categories.set(cats),
@@ -61,8 +75,7 @@ export class Pos implements OnInit {
     const ligneExistante = this.panier().find((l) => l.produit.id_produit === produit.id_produit);
     const dejaAuPanier = ligneExistante ? ligneExistante.quantite : 0;
     if (dejaAuPanier >= produit.stock_actuel) {
-      this.message.set(`Stock insuffisant pour ${produit.nom} (reste ${produit.stock_actuel})`);
-      setTimeout(() => this.message.set(null), 2500);
+      this.notifications.info(`Stock insuffisant pour ${produit.nom} (reste ${produit.stock_actuel})`);
       return;
     }
     this.panier.update((p) => {
@@ -95,7 +108,6 @@ export class Pos implements OnInit {
   valider() {
     if (this.panier().length === 0) return;
     this.envoi.set(true);
-    this.message.set(null);
     this.commandesService
       .creer({
         lignes: this.panier().map((l) => ({
@@ -108,24 +120,15 @@ export class Pos implements OnInit {
       .subscribe({
         next: () => {
           this.envoi.set(false);
-          this.message.set('Commande enregistrée ✓');
+          this.notifications.succes('Commande enregistrée');
           this.viderPanier();
-          setTimeout(() => this.message.set(null), 2500);
           this.clientNom.set('');
         },
         error: (err) => {
           this.envoi.set(false);
-          this.message.set(err?.error?.detail ?? "Erreur lors de l'enregistrement.");
+          this.notifications.erreur(err?.error?.detail ?? "La commande n'a pas pu être enregistrée.");
         },
       });
   }
 
-  icone(cat: string): string {
-    const t = cat.toLowerCase();
-    if (t.includes('boisson')) return '🥤';
-    if (t.includes('plat')) return '🍽️';
-    if (t.includes('dessert')) return '🍰';
-    if (t.includes('snack')) return '🥐';
-    return '🍴';
-  }
 }

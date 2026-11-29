@@ -1,4 +1,4 @@
-import { Component, signal, computed, OnInit } from '@angular/core';
+import { Component, signal, computed, inject, OnInit } from '@angular/core';
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReservationsService } from '../../../core/services/reservations';
@@ -7,15 +7,18 @@ import { Reservation } from '../../../core/models/reservation';
 import { Espace } from '../../../core/models/espace';
 import { PaiementsService } from '../../../core/services/paiements';
 import { FactureService } from '../../../core/services/facture';
+import { NotificationsService } from '../../../core/services/notifications';
+import { Icone } from '../../../shared/icone/icone';
 
 @Component({
   selector: 'app-gestion-reservations',
   standalone: true,
-  imports: [DecimalPipe, DatePipe, FormsModule],
+  imports: [DecimalPipe, DatePipe, FormsModule, Icone],
   templateUrl: './reservations.html',
   styleUrl: './reservations.css',
 })
 export class GestionReservations implements OnInit {
+  private notifications = inject(NotificationsService);
   reservations = signal<Reservation[]>([]);
   espaces = signal<Espace[]>([]);
   chargement = signal(true);
@@ -122,6 +125,7 @@ export class GestionReservations implements OnInit {
       .subscribe({
         next: () => {
           this.envoi.set(false);
+          this.notifications.succes('Réservation créée.');
           this.charger();
           this.fermerModale();
         },
@@ -137,11 +141,12 @@ export class GestionReservations implements OnInit {
     this.reservationsService.valider(id).subscribe({
       next: () => {
         this.actionEnCours.set(null);
+        this.notifications.succes('Réservation validée.');
         this.charger();
       },
       error: (err) => {
         this.actionEnCours.set(null);
-        this.erreur.set(err?.error?.detail ?? 'Impossible de valider.');
+        this.notifications.erreur(err?.error?.detail ?? 'Impossible de valider.');
       },
     });
   }
@@ -151,24 +156,26 @@ export class GestionReservations implements OnInit {
     this.reservationsService.annuler(id, 'Refusée par le gestionnaire').subscribe({
       next: () => {
         this.actionEnCours.set(null);
+        this.notifications.succes('Réservation annulée.');
         this.charger();
       },
       error: (err) => {
         this.actionEnCours.set(null);
-        this.erreur.set(err?.error?.detail ?? "Impossible d'annuler.");
+        this.notifications.erreur(err?.error?.detail ?? "Impossible d'annuler.");
       },
     });
   }
 
-  confirmerAnnulation(id: number) {
-    const ok = confirm(
-      'Annuler cette réservation validée ?\n\n' +
-        "Le client ne pourra plus l'utiliser. Si un paiement a été reçu, " +
-        "pensez à gérer le remboursement séparément.\n\nConfirmer l'annulation ?",
-    );
-    if (ok) {
-      this.annuler(id);
-    }
+  async confirmerAnnulation(id: number) {
+    const ok = await this.notifications.confirmer({
+      titre: 'Annuler cette réservation ?',
+      message:
+        "Le client ne pourra plus l'utiliser. Si un paiement a été reçu, pensez à gérer le remboursement séparément.",
+      confirmer: "Annuler la réservation",
+      annuler: 'Garder',
+      danger: true,
+    });
+    if (ok) this.annuler(id);
   }
 
   nomClient(r: Reservation): string {
@@ -200,12 +207,12 @@ export class GestionReservations implements OnInit {
     this.paiementsService.etatFinancier(resa.id_reservation).subscribe({
       next: (etat) => {
         if (!etat.est_solde) {
-          this.erreur.set('La facture ne peut être générée que pour une réservation soldée.');
+          this.notifications.erreur('La facture ne peut être générée que pour une réservation soldée.');
           return;
         }
         this.factureService.genererFacture(resa, etat);
       },
-      error: () => this.erreur.set("Impossible de récupérer l'état financier."),
+      error: () => this.notifications.erreur("Impossible de récupérer l'état financier."),
     });
   }
 }

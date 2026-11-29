@@ -1,78 +1,62 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from app.base_de_donnees import obtenir_connexion
-from app.securite import utilisateur_courant, exiger_roles
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.base_de_donnees import obtenir_session
 from app.fidelite import determiner_niveau
+from app.modeles.point_historique import PointHistorique
+from app.modeles.utilisateur import Utilisateur
+from app.securite import exiger_roles, utilisateur_courant
 
 router = APIRouter(prefix="/fidelite", tags=["Fidélité"])
 
 
 @router.get("/mes-points")
 def mes_points(
-    utilisateur: dict = Depends(utilisateur_courant),
-    conn=Depends(obtenir_connexion),
+    utilisateur: Utilisateur = Depends(utilisateur_courant),
+    session: Session = Depends(obtenir_session),
 ):
     """Le client consulte ses propres points et son niveau."""
-    with conn.cursor() as cur:
-        cur.execute(
-            "SELECT points_fidelite FROM utilisateurs WHERE id_utilisateur = %s",
-            (utilisateur["id_utilisateur"],),
-        )
-        row = cur.fetchone()
-        points = row["points_fidelite"] if row else 0
+    session.refresh(utilisateur)
+    points = utilisateur.points_fidelite or 0
 
-        # Historique
-        cur.execute(
-            """
-            SELECT points, motif, date_attribution
-            FROM points_historique
-            WHERE id_client = %s
-            ORDER BY date_attribution DESC
-            LIMIT 20
-            """,
-            (utilisateur["id_utilisateur"],),
-        )
-        historique = cur.fetchall()
+    historique = session.scalars(
+        select(PointHistorique)
+        .where(PointHistorique.id_client == utilisateur.id_utilisateur)
+        .order_by(PointHistorique.date_attribution.desc())
+        .limit(20)
+    ).all()
 
-    niveau = determiner_niveau(points)
     return {
         "points": points,
-        "niveau": niveau,
+        "niveau": determiner_niveau(points),
         "historique": [
             {
-                "points": h["points"],
-                "motif": h["motif"],
-                "date": h["date_attribution"].isoformat() if h["date_attribution"] else None,
+                "points": h.points,
+                "motif": h.motif,
+                "date": h.date_attribution.isoformat() if h.date_attribution else None,
             }
             for h in historique
         ],
     }
 
 
-@router.get(
-    "/clients",
-    dependencies=[Depends(exiger_roles("gestionnaire", "admin"))],
-)
-def classement_clients(conn=Depends(obtenir_connexion)):
+@router.get("/clients", dependencies=[Depends(exiger_roles("gestionnaire", "admin"))])
+def classement_clients(session: Session = Depends(obtenir_session)):
     """Le gestionnaire voit le classement des clients par points."""
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT id_utilisateur, prenom, nom, points_fidelite
-            FROM utilisateurs
-            WHERE role = 'client'
-            ORDER BY points_fidelite DESC
-            """
-        )
-        clients = cur.fetchall()
+    clients = session.scalars(
+        select(Utilisateur).where(Utilisateur.role == "client").order_by(Utilisateur.points_fidelite.desc())
+    ).all()
 
-    resultat = []
-    for c in clients:
-        niveau = determiner_niveau(c["points_fidelite"])
-        resultat.append({
-            "id_utilisateur": c["id_utilisateur"],
-            "prenom": c["prenom"],
-            "nom": c["nom"],
-            "points": c["points_fidelite"],
-            "niveau": niveau["nom"],
-        })
-    return {"clients": resultat}
+    return {
+        "clients": [
+            {
+                "id_utilisateur": c.id_utilisateur,
+                "prenom": c.prenom,
+                "nom": c.nom,
+                "points": c.points_fidelite,
+                "niveau": determiner_niveau(c.points_fidelite)["nom"],
+            }
+            for c in clients
+        ]
+    }

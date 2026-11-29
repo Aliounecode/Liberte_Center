@@ -1,12 +1,12 @@
 import { Component, signal, computed, OnInit } from '@angular/core';
+import { Icone } from '../../../shared/icone/icone';
 import { FideliteService, ClientFidelite } from '../../../core/services/fidelite';
 
 @Component({
   selector: 'app-gestion-fidelite',
   standalone: true,
-  imports: [],
+  imports: [Icone],
   templateUrl: './fidelite.html',
-  styleUrl: './fidelite.css',
 })
 export class GestionFidelite implements OnInit {
   clients = signal<ClientFidelite[]>([]);
@@ -33,15 +33,8 @@ export class GestionFidelite implements OnInit {
     });
   }
 
-  iconeNiveau(niveau: string): string {
-    const map: Record<string, string> = { Membre: '🥉', Fidèle: '🥈', Ambassadeur: '🥇' };
-    return map[niveau] ?? '⭐';
-  }
-
-  rang(index: number): string {
-    if (index === 0) return '🏆';
-    if (index === 1) return '🥈';
-    if (index === 2) return '🥉';
-    return String(index + 1);
+  tonNiveau(niveau: string): string {
+    const map: Record<string, string> = { Membre: 'info', Fidèle: 'succes', Ambassadeur: 'attente' };
+    return map[niveau] ?? 'info';
   }
 }

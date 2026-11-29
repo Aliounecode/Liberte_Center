@@ -1,0 +1,181 @@
+<div class="page">
+  <header class="page-entete">
+    <div>
+      <h1 class="titre-l">Demandes sur mesure</h1>
+      <p>Événements imaginés par les clients : vérifiez la disponibilité, puis acceptez ou refusez.</p>
+    </div>
+  </header>
+
+  @if (erreur()) {
+    <div class="alerte">{{ erreur() }}</div>
+  }
+
+  <div class="segments" role="tablist" aria-label="Filtrer par statut" style="margin-bottom: 1.25rem">
+    <button type="button" role="tab" [class.actif]="filtre() === 'en_attente'" (click)="filtre.set('en_attente')">En attente · {{ nbEnAttente() }}</button>
+    <button type="button" role="tab" [class.actif]="filtre() === 'acceptee'" (click)="filtre.set('acceptee')">Acceptées</button>
+    <button type="button" role="tab" [class.actif]="filtre() === 'refusee'" (click)="filtre.set('refusee')">Refusées</button>
+    <button type="button" role="tab" [class.actif]="filtre() === 'toutes'" (click)="filtre.set('toutes')">Toutes</button>
+  </div>
+
+  @if (chargement()) {
+    <div class="pile">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="squelette" style="height: 5.5rem; border-radius: var(--r-l)"></div>
+      }
+    </div>
+  } @else if (!erreur()) {
+    @if (affichees().length === 0) {
+      <div class="etat-vide">
+        <span class="etat-vide-icone"><app-icone nom="liste" [taille]="26" /></span>
+        <h3>{{ filtre() === 'en_attente' ? 'Aucune demande en attente' : 'Aucune demande dans cette catégorie' }}</h3>
+        <p>Les demandes d'événements envoyées par les clients arriveront ici.</p>
+      </div>
+    } @else {
+      <div class="pile">
+        @for (d of affichees(); track d.id_demande) {
+          <button type="button" class="carte carte-interactive demande" (click)="ouvrir(d)">
+            <div class="pile" style="gap: 0.4rem">
+              <h2 class="titre-s">{{ d.titre }}</h2>
+              <div class="meta">
+                <span><app-icone nom="utilisateur" [taille]="15" /> {{ d.client_nom }}</span>
+                <span><app-icone nom="calendrier" [taille]="15" /> {{ d.date_souhaitee | date: 'EEE d MMM y' }}</span>
+                <span><app-icone nom="personnes" [taille]="15" /> {{ d.nb_invites }} invités</span>
+                <span>{{ libelleType(d.type) }}</span>
+              </div>
+            </div>
+            <span class="badge" [attr.data-ton]="ton(d.statut)">{{ libelleStatut(d.statut) }}</span>
+          </button>
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (selection(); as d) {
+  <div class="modale-fond" (click)="fermer()" role="presentation">
+    <div class="modale modale-large" role="dialog" aria-modal="true" aria-labelledby="titre-demande" (click)="$event.stopPropagation()">
+      <div class="modale-entete">
+        <div>
+          <h2 class="titre-m" id="titre-demande">{{ d.titre }}</h2>
+          <p class="texte-doux">{{ libelleType(d.type) }} · demandé par {{ d.client_nom }}</p>
+        </div>
+        <button class="btn btn-fantome btn-icone" type="button" aria-label="Fermer" (click)="fermer()">
+          <app-icone nom="fermer" />
+        </button>
+      </div>
+
+      <div class="pile">
+        <dl class="faits">
+          <div><dt>Date souhaitée</dt><dd>{{ d.date_souhaitee | date: 'EEEE d MMMM y' }}</dd></div>
+          @if (d.date_alternative) {
+            <div><dt>Date alternative</dt><dd>{{ d.date_alternative | date: 'EEEE d MMMM y' }}</dd></div>
+          }
+          @if (d.heure_debut) {
+            <div><dt>Horaires</dt><dd>{{ d.heure_debut.slice(0, 5) }}{{ d.heure_fin ? ' → ' + d.heure_fin.slice(0, 5) : '' }}</dd></div>
+          }
+          <div><dt>Invités</dt><dd>{{ d.nb_invites }}</dd></div>
+          <div><dt>Budget</dt><dd>{{ d.budget ? (d.budget | number) + ' F' : 'Non précisé' }}</dd></div>
+          <div><dt>Téléphone</dt><dd><a [href]="'tel:' + d.telephone">{{ d.telephone }}</a></dd></div>
+        </dl>
+
+        <div class="bloc">
+          <h3 class="titre-s">Le projet</h3>
+          <p>{{ d.description }}</p>
+          @if (d.besoins) {
+            <p class="texte-doux" style="margin-top: 0.5rem"><strong>Besoins :</strong> {{ d.besoins }}</p>
+          }
+        </div>
+
+        <div class="bloc">
+          <h3 class="titre-s">Disponibilité le {{ d.date_souhaitee | date: 'd MMMM' }}</h3>
+          @if (chargementDispo()) {
+            <div class="squelette" style="height: 4rem; border-radius: var(--r-m)"></div>
+          } @else if (dispo(); as x) {
+            <div class="espaces-dispo">
+              @for (e of x.espaces; track e.id_espace) {
+                <span class="badge" [attr.data-ton]="e.libre ? (e.assez_grand ? 'succes' : 'attente') : 'danger'">
+                  {{ e.nom }} · {{ e.capacite }} pl. · {{ e.libre ? (e.assez_grand ? 'libre' : 'libre, trop petit') : 'occupé' }}
+                </span>
+              }
+            </div>
+            <p class="aide" style="margin-top: 0.6rem">
+              {{ x.nb_reservations_ce_jour }} réservation(s) ce jour-là
+              @if (x.evenements_ce_jour.length) {
+                · Événements déjà prévus :
+                @for (ev of x.evenements_ce_jour; track ev.id_evenement; let dernier = $last) {
+                  {{ ev.titre }} ({{ ev.date_debut | date: "HH'h'mm" }}){{ dernier ? '' : ', ' }}
+                }
+              }
+            </p>
+          } @else {
+            <p class="aide">Disponibilité indisponible pour le moment.</p>
+          }
+        </div>
+
+        @if (d.statut !== 'en_attente') {
+          <div class="bloc">
+            <h3 class="titre-s">Réponse de la direction</h3>
+            <p>
+              <span class="badge" [attr.data-ton]="ton(d.statut)">{{ libelleStatut(d.statut) }}</span>
+              @if (d.montant_propose) { · Montant proposé : <strong>{{ d.montant_propose | number }} F</strong> }
+              @if (d.id_espace && nomEspace(d.id_espace)) { · Espace : {{ nomEspace(d.id_espace) }} }
+            </p>
+            @if (d.reponse_direction) {
+              <p class="texte-doux">{{ d.reponse_direction }}</p>
+            }
+          </div>
+        } @else if (mode() === 'accepter') {
+          <div class="bloc pile">
+            <h3 class="titre-s">Accepter la demande</h3>
+            <div class="rangee-champs">
+              <div class="champ">
+                <label for="d-espace">Espace attribué</label>
+                <select id="d-espace" name="id_espace" [(ngModel)]="idEspace">
+                  <option [ngValue]="null">À définir plus tard</option>
+                  @for (e of dispo()?.espaces ?? []; track e.id_espace) {
+                    <option [ngValue]="e.id_espace" [disabled]="!e.libre">{{ e.nom }} ({{ e.capacite }} pl.){{ e.libre ? '' : ' — occupé' }}</option>
+                  }
+                </select>
+              </div>
+              <div class="champ">
+                <label for="d-montant">Montant proposé (F)</label>
+                <input id="d-montant" name="montant" type="number" min="0" [(ngModel)]="montant" />
+              </div>
+            </div>
+            <div class="champ">
+              <label for="d-msg">Message au client</label>
+              <textarea id="d-msg" name="reponse" class="saisie-longue" [(ngModel)]="reponse" placeholder="Conditions, acompte, prochaine étape…"></textarea>
+            </div>
+          </div>
+        } @else if (mode() === 'refuser') {
+          <div class="bloc pile">
+            <h3 class="titre-s">Refuser la demande</h3>
+            <div class="champ">
+              <label for="d-motif">Motif du refus</label>
+              <textarea id="d-motif" name="motif" class="saisie-longue" [(ngModel)]="reponse" placeholder="Date indisponible, capacité insuffisante…"></textarea>
+              <span class="aide">Le client verra ce message.</span>
+            </div>
+          </div>
+        }
+
+        @if (erreurModale()) {
+          <div class="alerte">{{ erreurModale() }}</div>
+        }
+      </div>
+
+      <div class="modale-pied">
+        @if (d.statut !== 'en_attente') {
+          <button class="btn btn-fantome" type="button" (click)="fermer()">Fermer</button>
+        } @else if (mode() === 'detail') {
+          <button class="btn btn-fantome" type="button" (click)="mode.set('refuser'); reponse = ''">Refuser</button>
+          <button class="btn btn-primaire" type="button" (click)="mode.set('accepter'); reponse = ''">Accepter…</button>
+        } @else {
+          <button class="btn btn-fantome" type="button" (click)="mode.set('detail')">Retour</button>
+          <button class="btn" [class.btn-danger]="mode() === 'refuser'" [class.btn-primaire]="mode() === 'accepter'" type="button" [disabled]="envoi()" (click)="valider()">
+            {{ envoi() ? 'Envoi…' : mode() === 'accepter' ? 'Confirmer l\'acceptation' : 'Confirmer le refus' }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}

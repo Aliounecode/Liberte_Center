@@ -1,191 +1,134 @@
-<div class="head">
-  <div>
-    <span class="tag">Système</span>
-    <h1>Utilisateurs</h1>
-    <p>Gérez les comptes et les accès au système.</p>
-  </div>
-  <button class="btn-ajouter" (click)="ouvrirCreation()">+ Nouvel utilisateur</button>
-</div>
-
-<div class="tabs">
-  <button [class.actif]="filtreRole() === 'tous'" (click)="filtreRole.set('tous')">Tous</button>
-  <button [class.actif]="filtreRole() === 'client'" (click)="filtreRole.set('client')">
-    Clients
-  </button>
-  <button [class.actif]="filtreRole() === 'gestionnaire'" (click)="filtreRole.set('gestionnaire')">
-    Gestionnaires
-  </button>
-  <button [class.actif]="filtreRole() === 'vendeur'" (click)="filtreRole.set('vendeur')">
-    Vendeurs
-  </button>
-  <button [class.actif]="filtreRole() === 'admin'" (click)="filtreRole.set('admin')">Admins</button>
-</div>
-
-@if (chargement()) {
-  <div class="state">Chargement…</div>
-}
-@if (erreur()) {
-  <div class="state erreur">{{ erreur() }}</div>
-}
-
-@if (!chargement() && !erreur()) {
-  <div class="table">
-    <div class="t-head">
-      <span>Utilisateur</span>
-      <span>Email</span>
-      <span>Rôle</span>
-      <span>Statut</span>
-      <span></span>
+<div class="page">
+  <header class="page-entete">
+    <div>
+      <h1 class="titre-l">Utilisateurs</h1>
+      <p>Gérez les comptes et les accès au système.</p>
     </div>
-    @for (u of filtres(); track u.id_utilisateur) {
-      <div class="t-row" [class.inactif]="!u.actif">
-        <span class="t-user">
-          <span class="ava">{{ u.prenom.charAt(0) }}</span>
-          {{ u.prenom }} {{ u.nom }}
-        </span>
-        <span class="t-email">{{ u.email }}</span>
-        <span
-          ><span class="role-pill" [attr.data-role]="u.role">{{ libelleRole(u.role) }}</span></span
-        >
-        <span>
-          @if (u.actif) {
-            <span class="dot-actif">● Actif</span>
-          } @else {
-            <span class="dot-inactif">● Inactif</span>
-          }
-        </span>
-        <span class="t-action">
-          <button class="ta-btn" (click)="ouvrirDetails(u)" title="Détails">👁</button>
-          <button class="ta-btn" (click)="ouvrirEdition(u)" title="Modifier">✏️</button>
-          <button class="ta-btn" (click)="basculerStatut(u)" title="Activer/Désactiver">
-            {{ u.actif ? '🔒' : '🔓' }}
-          </button>
-          <button class="ta-btn suppr" (click)="supprimer(u)" title="Supprimer">🗑️</button>
-        </span>
-      </div>
-    }
+    <button class="btn btn-primaire" (click)="ouvrirCreation()"><app-icone nom="plus" /> Nouvel utilisateur</button>
+  </header>
+
+  <div class="segments" style="margin-bottom: 1.25rem; max-width: 100%; overflow-x: auto">
+    <button [class.actif]="filtreRole() === 'tous'" (click)="filtreRole.set('tous')">Tous</button>
+    <button [class.actif]="filtreRole() === 'client'" (click)="filtreRole.set('client')">Clients</button>
+    <button [class.actif]="filtreRole() === 'gestionnaire'" (click)="filtreRole.set('gestionnaire')">Gestionnaires</button>
+    <button [class.actif]="filtreRole() === 'vendeur'" (click)="filtreRole.set('vendeur')">Vendeurs</button>
+    <button [class.actif]="filtreRole() === 'admin'" (click)="filtreRole.set('admin')">Admins</button>
   </div>
-}
+
+  @if (chargement()) {
+    <div class="pile">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="squelette" style="height: 3.5rem; border-radius: var(--r-m)"></div> }
+    </div>
+  } @else if (filtres().length === 0) {
+    <div class="etat-vide">
+      <span class="etat-vide-icone"><app-icone nom="utilisateurs" /></span>
+      <h3>Aucun utilisateur pour ce filtre</h3>
+      <p>Changez de filtre ou créez un nouveau compte.</p>
+    </div>
+  } @else {
+    <div class="tableau-cadre">
+      <table class="tableau">
+        <thead><tr><th>Utilisateur</th><th>E-mail</th><th>Rôle</th><th>Statut</th><th></th></tr></thead>
+        <tbody>
+          @for (u of filtres(); track u.id_utilisateur) {
+            <tr [style.opacity]="u.actif ? 1 : 0.6">
+              <td><span class="rangee" style="flex-wrap: nowrap; --espace: 0.7rem"><span class="avatar">{{ u.prenom.charAt(0) }}</span><b>{{ u.prenom }} {{ u.nom }}</b></span></td>
+              <td>{{ u.email }}</td>
+              <td><span class="badge" [attr.data-role]="u.role">{{ libelleRole(u.role) }}</span></td>
+              <td><span class="badge" [attr.data-ton]="u.actif ? 'succes' : 'neutre'">{{ u.actif ? 'Actif' : 'Inactif' }}</span></td>
+              <td class="actions">
+                <button class="btn btn-fantome btn-icone btn-sm" title="Détails" aria-label="Détails" (click)="ouvrirDetails(u)"><app-icone nom="oeil" [taille]="18" /></button>
+                <button class="btn btn-fantome btn-icone btn-sm" title="Modifier" aria-label="Modifier" (click)="ouvrirEdition(u)"><app-icone nom="crayon" [taille]="18" /></button>
+                <button class="btn btn-fantome btn-sm" (click)="basculerStatut(u)">{{ u.actif ? 'Désactiver' : 'Activer' }}</button>
+                <button class="btn btn-fantome btn-icone btn-sm" style="color: var(--danger)" title="Supprimer" aria-label="Supprimer" (click)="supprimer(u)"><app-icone nom="corbeille" [taille]="18" /></button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
 
 @if (modaleOuverte()) {
-  <div class="overlay" (click)="fermerModale()">
-    <div class="modale" (click)="$event.stopPropagation()">
-      <h2>Nouvel utilisateur</h2>
-      <div class="champ-row">
-        <div class="champ"><label>Prénom</label><input type="text" [(ngModel)]="f.prenom" /></div>
-        <div class="champ"><label>Nom</label><input type="text" [(ngModel)]="f.nom" /></div>
+  <div class="modale-fond" (click)="fermerModale()">
+    <form class="modale pile" style="--espace: 1rem" (click)="$event.stopPropagation()" (ngSubmit)="creer()">
+      <div class="modale-entete"><h2 class="titre-m">Nouvel utilisateur</h2></div>
+      <div class="rangee-champs">
+        <div class="champ"><label for="c-prenom">Prénom</label><input id="c-prenom" name="prenom" [(ngModel)]="f.prenom" autocomplete="off" /></div>
+        <div class="champ"><label for="c-nom">Nom</label><input id="c-nom" name="nom" [(ngModel)]="f.nom" autocomplete="off" /></div>
       </div>
-      <div class="champ"><label>Email</label><input type="email" [(ngModel)]="f.email" /></div>
-      <div class="champ">
-        <label>Téléphone (optionnel)</label><input type="tel" [(ngModel)]="f.telephone" />
-      </div>
-      <div class="champ">
-        <label>Mot de passe</label
-        ><input type="text" [(ngModel)]="f.mot_de_passe" placeholder="Min. 6 caractères" />
-      </div>
-      <div class="champ">
-        <label>Rôle</label>
-        <select [(ngModel)]="f.role">
-          <option value="gestionnaire">Gestionnaire</option>
-          <option value="vendeur">Vendeur</option>
-          <option value="admin">Administrateur</option>
-          <option value="client">Client</option>
+      <div class="champ"><label for="c-email">E-mail</label><input id="c-email" name="email" type="email" [(ngModel)]="f.email" autocomplete="off" /></div>
+      <div class="champ"><label for="c-tel">Téléphone (facultatif)</label><input id="c-tel" name="tel" type="tel" [(ngModel)]="f.telephone" /></div>
+      <div class="champ"><label for="c-mdp">Mot de passe</label><input id="c-mdp" name="mdp" type="password" [(ngModel)]="f.mot_de_passe" placeholder="6 caractères minimum" autocomplete="new-password" /></div>
+      <div class="champ"><label for="c-role">Rôle</label>
+        <select id="c-role" name="role" [(ngModel)]="f.role">
+          <option value="gestionnaire">Gestionnaire</option><option value="vendeur">Vendeur</option><option value="admin">Administrateur</option><option value="client">Client</option>
         </select>
       </div>
-      @if (erreurModale()) {
-        <div class="alerte">{{ erreurModale() }}</div>
-      }
-      <div class="modale-actions">
-        <button class="btn-annuler" (click)="fermerModale()">Annuler</button>
-        <button class="btn-confirmer" (click)="creer()" [disabled]="envoi()">
-          {{ envoi() ? 'Création…' : 'Créer le compte' }}
-        </button>
+      @if (erreurModale()) { <div class="alerte">{{ erreurModale() }}</div> }
+      <div class="modale-pied">
+        <button type="button" class="btn btn-fantome" (click)="fermerModale()">Annuler</button>
+        <button type="submit" class="btn btn-primaire" [disabled]="envoi()">{{ envoi() ? 'Création…' : 'Créer le compte' }}</button>
       </div>
-    </div>
+    </form>
   </div>
 }
-<!-- MODALE DÉTAILS -->
+
 @if (modaleDetails()) {
-  <div class="overlay" (click)="fermerDetails()">
-    <div class="modale" (click)="$event.stopPropagation()">
-      <h2>Détails de l'utilisateur</h2>
+  <div class="modale-fond" (click)="fermerDetails()">
+    <div class="modale pile" style="--espace: 1rem" (click)="$event.stopPropagation()">
+      <div class="modale-entete"><h2 class="titre-m">Détails de l'utilisateur</h2></div>
       @if (details(); as d) {
-        <div class="details-grid">
-          <div class="d-row">
-            <span>Nom complet</span><b>{{ d.prenom }} {{ d.nom }}</b>
-          </div>
-          <div class="d-row">
-            <span>Email</span><b>{{ d.email }}</b>
-          </div>
-          <div class="d-row">
-            <span>Téléphone</span><b>{{ d.telephone || '—' }}</b>
-          </div>
-          <div class="d-row">
-            <span>Rôle</span><b>{{ libelleRole(d.role) }}</b>
-          </div>
-          <div class="d-row">
-            <span>Statut</span><b>{{ d.actif ? 'Actif' : 'Inactif' }}</b>
-          </div>
-          <div class="d-row">
-            <span>Points fidélité</span><b>{{ d.points_fidelite }} pts</b>
-          </div>
-          <div class="d-row">
-            <span>Réservations</span><b>{{ d.nb_reservations }}</b>
-          </div>
-          @if (d.nb_reservations_gerees > 0) {
-            <div class="d-row">
-              <span>Réservations gérées</span><b>{{ d.nb_reservations_gerees }}</b>
+        <dl class="pile" style="--espace: 0.6rem; margin: 0">
+          @for (ligne of [
+            ['Nom complet', d.prenom + ' ' + d.nom],
+            ['E-mail', d.email],
+            ['Téléphone', d.telephone || '—'],
+            ['Rôle', libelleRole(d.role)],
+            ['Statut', d.actif ? 'Actif' : 'Inactif'],
+            ['Points fidélité', d.points_fidelite + ' pts'],
+            ['Réservations', d.nb_reservations]
+          ]; track ligne[0]) {
+            <div class="rangee rangee-espacee" style="border-bottom: 1px solid var(--trait); padding-bottom: 0.5rem">
+              <dt class="texte-doux">{{ ligne[0] }}</dt><dd style="margin: 0; font-weight: 650">{{ ligne[1] }}</dd>
             </div>
+          }
+          @if (d.nb_reservations_gerees > 0) {
+            <div class="rangee rangee-espacee"><dt class="texte-doux">Réservations gérées</dt><dd style="margin: 0; font-weight: 650">{{ d.nb_reservations_gerees }}</dd></div>
           }
           @if (d.nb_commandes_vendeur > 0) {
-            <div class="d-row">
-              <span>Commandes (vendeur)</span><b>{{ d.nb_commandes_vendeur }}</b>
-            </div>
+            <div class="rangee rangee-espacee"><dt class="texte-doux">Commandes (vendeur)</dt><dd style="margin: 0; font-weight: 650">{{ d.nb_commandes_vendeur }}</dd></div>
           }
-        </div>
+        </dl>
       } @else {
-        <div class="state">Chargement…</div>
+        <div class="squelette" style="height: 10rem; border-radius: var(--r-m)"></div>
       }
-      <div class="modale-actions">
-        <button class="btn-confirmer" (click)="fermerDetails()">Fermer</button>
-      </div>
+      <div class="modale-pied"><button class="btn btn-primaire" (click)="fermerDetails()">Fermer</button></div>
     </div>
   </div>
 }
 
-<!-- MODALE ÉDITION -->
 @if (modaleEdition()) {
-  <div class="overlay" (click)="fermerEdition()">
-    <div class="modale" (click)="$event.stopPropagation()">
-      <h2>Modifier l'utilisateur</h2>
-      <div class="champ-row">
-        <div class="champ">
-          <label>Prénom</label><input type="text" [(ngModel)]="fEdit.prenom" />
-        </div>
-        <div class="champ"><label>Nom</label><input type="text" [(ngModel)]="fEdit.nom" /></div>
+  <div class="modale-fond" (click)="fermerEdition()">
+    <form class="modale pile" style="--espace: 1rem" (click)="$event.stopPropagation()" (ngSubmit)="enregistrerEdition()">
+      <div class="modale-entete"><h2 class="titre-m">Modifier l'utilisateur</h2></div>
+      <div class="rangee-champs">
+        <div class="champ"><label for="e-prenom">Prénom</label><input id="e-prenom" name="prenom" [(ngModel)]="fEdit.prenom" /></div>
+        <div class="champ"><label for="e-nom">Nom</label><input id="e-nom" name="nom" [(ngModel)]="fEdit.nom" /></div>
       </div>
-      <div class="champ"><label>Email</label><input type="email" [(ngModel)]="fEdit.email" /></div>
-      <div class="champ">
-        <label>Téléphone</label><input type="tel" [(ngModel)]="fEdit.telephone" />
-      </div>
-      <div class="champ">
-        <label>Rôle</label>
-        <select [(ngModel)]="fEdit.role">
-          <option value="client">Client</option>
-          <option value="gestionnaire">Gestionnaire</option>
-          <option value="vendeur">Vendeur</option>
-          <option value="admin">Administrateur</option>
+      <div class="champ"><label for="e-email">E-mail</label><input id="e-email" name="email" type="email" [(ngModel)]="fEdit.email" /></div>
+      <div class="champ"><label for="e-tel">Téléphone</label><input id="e-tel" name="tel" type="tel" [(ngModel)]="fEdit.telephone" /></div>
+      <div class="champ"><label for="e-role">Rôle</label>
+        <select id="e-role" name="role" [(ngModel)]="fEdit.role">
+          <option value="client">Client</option><option value="gestionnaire">Gestionnaire</option><option value="vendeur">Vendeur</option><option value="admin">Administrateur</option>
         </select>
       </div>
-      @if (erreurModale()) {
-        <div class="alerte">{{ erreurModale() }}</div>
-      }
-      <div class="modale-actions">
-        <button class="btn-annuler" (click)="fermerEdition()">Annuler</button>
-        <button class="btn-confirmer" (click)="enregistrerEdition()" [disabled]="envoi()">
-          {{ envoi() ? 'Enregistrement…' : 'Enregistrer' }}
-        </button>
+      @if (erreurModale()) { <div class="alerte">{{ erreurModale() }}</div> }
+      <div class="modale-pied">
+        <button type="button" class="btn btn-fantome" (click)="fermerEdition()">Annuler</button>
+        <button type="submit" class="btn btn-primaire" [disabled]="envoi()">{{ envoi() ? 'Enregistrement…' : 'Enregistrer' }}</button>
       </div>
-    </div>
+    </form>
   </div>
 }

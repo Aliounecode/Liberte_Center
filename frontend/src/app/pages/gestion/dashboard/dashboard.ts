@@ -2,13 +2,14 @@ import { Component, signal, OnInit } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { DashboardService, StatistiquesGenerales } from '../../../core/services/dashboard';
 import { AuthService } from '../../../core/services/auth';
+import { RouterLink } from '@angular/router';
+import { Icone } from '../../../shared/icone/icone';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, Icone, RouterLink],
   templateUrl: './dashboard.html',
-  styleUrl: './dashboard.css',
 })
 export class Dashboard implements OnInit {
   stats = signal<StatistiquesGenerales | null>(null);
@@ -31,5 +32,10 @@ export class Dashboard implements OnInit {
         this.chargement.set(false);
       },
     });
+  }
+
+  tauxOccupation(s: StatistiquesGenerales): number {
+    if (!s.total_espaces) return 0;
+    return Math.round(((s.total_espaces - s.espaces_disponibles) / s.total_espaces) * 100);
   }
 }

@@ -1,11 +1,12 @@
 import { Component, signal, computed, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { Icone } from '../../../shared/icone/icone';
 import { FideliteService, MesPoints } from '../../../core/services/fidelite';
 
 @Component({
   selector: 'app-fidelite',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, Icone],
   templateUrl: './fidelite.html',
   styleUrl: './fidelite.css',
 })
@@ -42,8 +43,4 @@ export class Fidelite implements OnInit {
     });
   }
 
-  iconeNiveau(cle: string): string {
-    const map: Record<string, string> = { membre: '🥉', fidele: '🥈', ambassadeur: '🥇' };
-    return map[cle] ?? '⭐';
-  }
 }

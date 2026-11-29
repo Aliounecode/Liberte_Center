@@ -1,124 +1,271 @@
-<!-- NAV -->
-<nav class="nav">
-  <div class="nav-inner">
-    <div class="logo"><span class="dot"></span>Liberté&nbsp;Center Hub</div>
+<!-- ===== NAVIGATION ===== -->
+<header class="nav">
+  <div class="nav-interieur">
+    <a routerLink="/" class="nav-logo" aria-label="Liberté Center"><app-logo [surSombre]="true" /></a>
+    <nav class="nav-liens" aria-label="Sections de la page">
+      <a href="#espaces">Espaces</a>
+      <a href="#evenements">Événements</a>
+      <a href="#journee">Une journée</a>
+      <a href="#cafe">Café L'Envol</a>
+      <a href="#contact">Contact</a>
+    </nav>
     <div class="nav-actions">
-      <button class="btn-ghost" (click)="versConnexion()">Se connecter</button>
-      <button class="btn-primary" (click)="versConnexion()">
-        Réserver <span class="arrow">→</span>
+      <button type="button" class="btn btn-icone btn-fantome nav-theme" (click)="theme.basculer()" aria-label="Changer de thème">
+        <app-icone [nom]="theme.theme() === 'nuit' ? 'soleil' : 'lune'" />
       </button>
-    </div>
-  </div>
-</nav>
-
-<!-- HERO -->
-<header class="hero">
-  <div class="hero-content">
-    <div class="eyebrow">
-      <span class="pin">Dakar</span> Espace de coworking nouvelle génération
-    </div>
-    <h1>L'espace où le<br />travail <span class="serif-it">respire</span>.</h1>
-    <p class="lead">
-      Réservez un bureau, une salle de réunion ou un open space en quelques secondes. Travaillez,
-      créez, connectez — et savourez un café au Café L'Envol.
-    </p>
-    <div class="hero-cta">
-      <button class="btn-primary btn-lg" (click)="versConnexion()">
-        Réserver un espace <span class="arrow">→</span>
-      </button>
-      <a href="#espaces" class="btn-link">Découvrir nos espaces ↓</a>
+      @if (auth.estConnecte()) {
+        <a class="btn btn-primaire btn-sm" [routerLink]="destination()">Mon espace</a>
+      } @else {
+        <a class="btn btn-fantome btn-sm nav-connexion" routerLink="/connexion">Se connecter</a>
+        <a class="btn btn-primaire btn-sm" routerLink="/connexion">Réserver</a>
+      }
     </div>
   </div>
 </header>
 
-<!-- ESPACES -->
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <app-ciel />
+  <div class="hero-voile"></div>
+
+  <div class="hero-contenu">
+    <div class="hero-texte">
+      <h1 class="titre-xl">Là où le travail prend son envol.</h1>
+      <p class="hero-intro">
+        Bureaux, salles de réunion, open space et studio au cœur de Dakar. Réservez en quelques
+        secondes, payez avec Wave ou Orange Money, et faites une pause au Café L'Envol.
+      </p>
+      <div class="rangee">
+        <a class="btn btn-primaire btn-lg" [routerLink]="destination()">
+          Réserver un espace <app-icone nom="fleche-droite" [taille]="20" />
+        </a>
+        <a class="btn btn-lg btn-clair" href="#espaces">Voir les espaces</a>
+      </div>
+    </div>
+
+    <aside class="dispo carte-verre-sombre" aria-label="Espaces disponibles aujourd'hui">
+      <div class="dispo-tete">
+        <span class="pulse"></span>
+        <b>Disponibles maintenant</b>
+        @if (!chargement()) {
+          <span class="dispo-nombre chiffre">{{ espaces().length }}</span>
+        }
+      </div>
+      @if (chargement()) {
+        <div class="squelette sq-ligne"></div>
+        <div class="squelette sq-ligne"></div>
+        <div class="squelette sq-ligne"></div>
+      } @else if (apercuDispo().length === 0) {
+        <p class="dispo-vide">Tous nos espaces sont pris pour le moment. Revenez bientôt.</p>
+      } @else {
+        <ul class="dispo-liste">
+          @for (e of apercuDispo(); track e.id_espace) {
+            <li>
+              <a [routerLink]="destination()" class="dispo-ligne">
+                <span class="dispo-nom">
+                  <b>{{ e.nom }}</b>
+                  <small>{{ libelleType(e.type) }} · {{ e.capacite }} places</small>
+                </span>
+                <span class="dispo-prix chiffre">{{ e.prix_jour | number }} F<small>/jour</small></span>
+              </a>
+            </li>
+          }
+        </ul>
+        <a href="#espaces" class="dispo-lien">Tout voir <app-icone nom="chevron-bas" [taille]="16" /></a>
+      }
+    </aside>
+  </div>
+</section>
+
+<!-- ===== ESPACES ===== -->
 <section id="espaces" class="section">
-  <div class="sec-head">
-    <span class="tag">Nos espaces</span>
-    <h2>Un lieu pour chaque façon de travailler.</h2>
-    <p>
-      Du bureau privé pour vous concentrer à la salle de conférence pour rassembler vos équipes —
-      choisissez l'espace qui épouse votre rythme.
-    </p>
+  <div class="section-entete">
+    <div>
+      <h2 class="titre-l">Choisissez votre espace de travail</h2>
+      <p class="texte-doux lecture">
+        Chaque espace indique sa capacité, ses équipements et son prix. Du bureau privé à la salle de réunion, sans surprise.
+      </p>
+    </div>
+    <div class="rail-commandes">
+      <button type="button" class="btn btn-secondaire btn-icone" (click)="defiler(-1)" aria-label="Espaces précédents">
+        <app-icone nom="fleche-gauche" />
+      </button>
+      <button type="button" class="btn btn-secondaire btn-icone" (click)="defiler(1)" aria-label="Espaces suivants">
+        <app-icone nom="fleche-droite" />
+      </button>
+    </div>
   </div>
 
+  @if (types().length > 2) {
+    <div class="filtres" role="group" aria-label="Filtrer par type">
+      @for (t of types(); track t) {
+        <button type="button" class="puce" [class.actif]="filtre() === t" (click)="filtre.set(t)">
+          {{ libelleType(t) }}
+        </button>
+      }
+    </div>
+  }
+
   @if (chargement()) {
-    <div class="state">Chargement des espaces…</div>
-  } @else if (espaces().length === 0) {
-    <div class="state">Nos espaces seront bientôt disponibles. Revenez vite !</div>
+    <div class="rail" aria-busy="true">
+      @for (n of [1, 2, 3]; track n) {
+        <div class="squelette carte-espace-sq"></div>
+      }
+    </div>
+  } @else if (espacesFiltres().length === 0) {
+    <div class="etat-vide">
+      <span class="etat-vide-icone"><app-icone nom="batiment" [taille]="28" /></span>
+      <h3>Aucun espace disponible pour l'instant</h3>
+      <p>De nouveaux espaces arrivent bientôt. Créez un compte pour être prêt à réserver.</p>
+      <a class="btn btn-primaire" routerLink="/connexion">Créer un compte</a>
+    </div>
   } @else {
-    <div class="grid">
-      @for (espace of espaces(); track espace.id_espace) {
-        <div class="card">
-          <!-- Photo OU fallback dégradé -->
-          <div class="card-visual">
-            @if (espace.photo_url) {
-              <img [src]="espace.photo_url" [alt]="espace.nom" class="card-img" />
-            } @else {
-              <div class="card-fallback">
-                <span>{{ icone(espace.type) }}</span>
-              </div>
+    <div class="rail" #rail>
+      @for (e of espacesFiltres(); track e.id_espace) {
+        <article class="espace">
+          <div class="visuel espace-visuel">
+            <app-motif [graine]="e.nom + e.type" />
+            @if (e.photo_url) {
+              <app-image [url]="e.photo_url" [alt]="e.nom" [largeur]="720" tailles="(min-width: 900px) 360px, 80vw" />
             }
-            <span class="card-type">{{ espace.type }}</span>
-          </div>
-
-          <div class="card-body">
-            <h3>{{ espace.nom }}</h3>
-            <p class="card-desc">
-              {{
-                espace.description || 'Un espace pensé pour votre confort et votre productivité.'
-              }}
-            </p>
-
-            @if (espace.equipements) {
-              <div class="card-equip">{{ espace.equipements }}</div>
-            }
-
-            <div class="card-foot">
-              <div class="card-prix">
-                <b>{{ espace.prix_jour | number }} F</b><span> / jour</span>
-                @if (espace.prix_mois) {
-                  <div class="prix-sec">{{ espace.prix_mois | number }} F / mois</div>
-                }
-              </div>
-              <button class="btn-reserver" (click)="versConnexion()">Réserver →</button>
+            <span class="espace-voile"></span>
+            <span class="espace-type">{{ libelleType(e.type) }}</span>
+            <div class="espace-titre">
+              <h3>{{ e.nom }}</h3>
+              <span class="espace-capacite"><app-icone nom="personnes" [taille]="16" /> {{ e.capacite }} places</span>
             </div>
           </div>
-        </div>
+          <div class="espace-corps">
+            <p class="espace-desc texte-doux">
+              {{ e.description || 'Un espace pensé pour votre confort et votre concentration.' }}
+            </p>
+            @if (equipements(e).length) {
+              <ul class="equipements">
+                @for (eq of equipements(e); track eq) {
+                  <li>{{ eq }}</li>
+                }
+              </ul>
+            }
+            <div class="espace-pied">
+              <div class="espace-prix chiffre">
+                <b>{{ e.prix_jour | number }} F</b><span>par jour</span>
+                @if (e.prix_mois) {
+                  <small>{{ e.prix_mois | number }} F par mois</small>
+                }
+              </div>
+              <a class="btn btn-primaire btn-sm" [routerLink]="destination()">Réserver</a>
+            </div>
+          </div>
+        </article>
       }
     </div>
   }
 </section>
 
-<!-- CAFÉ L'ENVOL -->
-<section class="resto">
-  <div class="resto-inner">
-    <span class="tag" style="color: var(--color-ochre)">Café L'Envol</span>
-    <h2>Une pause qui donne des ailes.</h2>
-    <p>
-      Café Touba, thé à la menthe, bissap maison, sandwichs et pâtisseries — rechargez vos batteries
-      sans quitter votre espace de travail.
-    </p>
+<!-- ===== ÉVÉNEMENTS ===== -->
+<section id="evenements" class="section">
+  <div class="section-entete">
+    <div>
+      <h2 class="titre-l">Ce qui se passe chez nous</h2>
+      <p class="texte-doux lecture">
+        Ateliers, expériences VR, rencontres : les événements organisés par Liberté Center sont ouverts à tous, sans compte.
+      </p>
+    </div>
+    <a routerLink="/app/evenements" class="btn btn-secondaire">Organiser mon événement</a>
+  </div>
+  <app-evenements-publics />
+</section>
+
+<!-- ===== UNE JOURNÉE ===== -->
+<section id="journee" class="section section-journee">
+  <h2 class="titre-l">Une journée à Liberté Center</h2>
+  <ol class="journee">
+    <li>
+      <time>08:30</time>
+      <h3 class="titre-s">Vous arrivez</h3>
+      <p class="texte-doux">Votre bureau ou votre place en open space vous attend, réservé la veille depuis votre téléphone.</p>
+    </li>
+    <li>
+      <time>10:30</time>
+      <h3 class="titre-s">Pause au Café L'Envol</h3>
+      <p class="texte-doux">Café Touba, thé à la menthe ou bissap maison, sans quitter le bâtiment.</p>
+    </li>
+    <li>
+      <time>14:00</time>
+      <h3 class="titre-s">Réunion avec vos clients</h3>
+      <p class="texte-doux">Une salle équipée, réservée à la demi-journée ou à la journée.</p>
+    </li>
+    <li>
+      <time>17:30</time>
+      <h3 class="titre-s">Vous réglez, vous repartez</h3>
+      <p class="texte-doux">Wave, Orange Money ou Free Money. Chaque réservation soldée vous rapporte des points de fidélité.</p>
+    </li>
+  </ol>
+</section>
+
+<!-- ===== CAFÉ L'ENVOL ===== -->
+<section id="cafe" class="cafe">
+  <div class="cafe-interieur">
+    <div class="cafe-texte">
+      <h2 class="titre-l">Café L'Envol</h2>
+      <p class="lecture">
+        Café Touba, thé à la menthe, bissap maison, sandwichs et pâtisseries. Rechargez vos
+        batteries à deux pas de votre bureau.
+      </p>
+    </div>
+
+    @if (menu().length) {
+      <div class="carte-menu">
+        @for (r of menu(); track r.categorie) {
+          <section class="rubrique">
+            <h3>{{ libelleType(r.categorie) }}</h3>
+            <ul>
+              @for (p of r.produits; track p.id_produit) {
+                <li>
+                  @if (p.photo_url) {
+                    <span class="vignette visuel"><app-image [url]="p.photo_url" [alt]="p.nom" [largeur]="120" tailles="56px" /></span>
+                  }
+                  <span class="produit-nom">{{ p.nom }}</span>
+                  <span class="points"></span>
+                  <span class="produit-prix chiffre">{{ p.prix | number }} F</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
   </div>
 </section>
 
-<!-- CTA FINAL -->
-<section class="cta">
-  <div class="cta-inner">
-    <h2>Prêt à rejoindre le <span class="serif-it">mouvement</span> ?</h2>
-    <p>
-      Créez votre compte en moins d'une minute et réservez votre premier espace dès aujourd'hui.
-    </p>
-    <button class="btn-primary btn-lg" (click)="versConnexion()">
-      Créer mon compte <span class="arrow">→</span>
-    </button>
+<!-- ===== APPEL FINAL + CONTACT ===== -->
+<section id="contact" class="final">
+  <div class="final-interieur">
+    <h2 class="titre-xl final-titre">Votre place est prête.</h2>
+    <p class="texte-doux lecture">Créez votre compte en moins d'une minute et réservez votre premier espace aujourd'hui.</p>
+    <a class="btn btn-primaire btn-lg" [routerLink]="destination()">
+      {{ auth.estConnecte() ? 'Accéder à mon espace' : 'Créer mon compte' }}
+      <app-icone nom="fleche-droite" [taille]="20" />
+    </a>
+  </div>
+
+  <div class="coordonnees">
+    <div class="coordonnee">
+      <app-icone nom="localisation" />
+      <div><b>Adresse</b><span class="texte-doux">Liberté 5, SICAP, Dakar</span></div>
+    </div>
+    <a class="coordonnee" href="https://www.libertecenter.com/" target="_blank" rel="noopener">
+      <app-icone nom="globe" />
+      <div><b>Site officiel</b><span class="texte-doux">libertecenter.com</span></div>
+    </a>
+    <a class="coordonnee" href="https://www.instagram.com/libertecenter.sn/" target="_blank" rel="noopener">
+      <app-icone nom="instagram" />
+      <div><b>Instagram</b><span class="texte-doux">&#64;libertecenter.sn</span></div>
+    </a>
   </div>
 </section>
 
-<!-- FOOTER -->
-<footer class="footer">
-  <div class="footer-inner">
-    <div class="logo"><span class="dot"></span>Liberté&nbsp;Center</div>
-    <p>© 2026 Liberté Center Hub — Dakar, Sénégal</p>
-  </div>
+<footer class="pied">
+  <app-logo />
+  <p class="texte-faible texte-petit">© 2026 Liberté Center Hub · Dakar, Sénégal</p>
 </footer>

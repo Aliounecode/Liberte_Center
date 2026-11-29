@@ -1,19 +1,19 @@
 import { Component, signal, computed, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NotificationsService } from '../../../core/services/notifications';
+import { Icone } from '../../../shared/icone/icone';
 import { UtilisateursService, CreationUtilisateur } from '../../../core/services/utilisateurs';
 import { Utilisateur } from '../../../core/models/utilisateur';
 
 @Component({
   selector: 'app-admin-utilisateurs',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, Icone],
   templateUrl: './utilisateurs.html',
-  styleUrl: './utilisateurs.css',
 })
 export class AdminUtilisateurs implements OnInit {
   utilisateurs = signal<Utilisateur[]>([]);
   chargement = signal(true);
-  erreur = signal<string | null>(null);
   filtreRole = signal<string>('tous');
 
   modaleOuverte = signal(false);
@@ -50,7 +50,10 @@ export class AdminUtilisateurs implements OnInit {
     return this.utilisateurs().filter((u) => u.role === r);
   });
 
-  constructor(private utilisateursService: UtilisateursService) {}
+  constructor(
+    private utilisateursService: UtilisateursService,
+    private notifications: NotificationsService,
+  ) {}
 
   ngOnInit() {
     this.charger();
@@ -64,7 +67,7 @@ export class AdminUtilisateurs implements OnInit {
         this.chargement.set(false);
       },
       error: () => {
-        this.erreur.set('Impossible de charger les utilisateurs.');
+        this.notifications.erreur('Impossible de charger les utilisateurs.');
         this.chargement.set(false);
       },
     });
@@ -105,6 +108,7 @@ export class AdminUtilisateurs implements OnInit {
       .subscribe({
         next: () => {
           this.envoi.set(false);
+          this.notifications.succes('Compte créé');
           this.charger();
           this.fermerModale();
         },
@@ -117,8 +121,11 @@ export class AdminUtilisateurs implements OnInit {
 
   basculerStatut(u: Utilisateur) {
     this.utilisateursService.changerStatut(u.id_utilisateur, !u.actif).subscribe({
-      next: () => this.charger(),
-      error: (err) => this.erreur.set(err?.error?.detail ?? 'Erreur.'),
+      next: () => {
+        this.notifications.succes(u.actif ? 'Compte désactivé' : 'Compte activé');
+        this.charger();
+      },
+      error: (err) => this.notifications.erreur(err?.error?.detail ?? 'Changement de statut impossible.'),
     });
   }
   ouvrirDetails(u: Utilisateur) {
@@ -126,7 +133,7 @@ export class AdminUtilisateurs implements OnInit {
     this.details.set(null);
     this.utilisateursService.obtenir(u.id_utilisateur).subscribe({
       next: (d) => this.details.set(d),
-      error: () => this.erreur.set('Impossible de charger les détails.'),
+      error: () => this.notifications.erreur('Impossible de charger les détails.'),
     });
   }
   fermerDetails() {
@@ -165,6 +172,7 @@ export class AdminUtilisateurs implements OnInit {
       .subscribe({
         next: () => {
           this.envoi.set(false);
+          this.notifications.succes('Compte modifié');
           this.charger();
           this.fermerEdition();
         },
@@ -175,15 +183,21 @@ export class AdminUtilisateurs implements OnInit {
       });
   }
 
-  supprimer(u: Utilisateur) {
-    const ok = confirm(
-      `Supprimer définitivement ${u.prenom} ${u.nom} ?\n\n` +
-        `Si ce compte a un historique, la suppression sera refusée (désactivez-le à la place).`,
-    );
+  async supprimer(u: Utilisateur) {
+    const ok = await this.notifications.confirmer({
+      titre: `Supprimer ${u.prenom} ${u.nom} ?`,
+      message:
+        "Si ce compte a un historique, la suppression sera refusée : désactivez-le à la place.",
+      confirmer: 'Supprimer',
+      danger: true,
+    });
     if (!ok) return;
     this.utilisateursService.supprimer(u.id_utilisateur).subscribe({
-      next: () => this.charger(),
-      error: (err) => this.erreur.set(err?.error?.detail ?? 'Impossible de supprimer.'),
+      next: () => {
+        this.notifications.succes('Compte supprimé');
+        this.charger();
+      },
+      error: (err) => this.notifications.erreur(err?.error?.detail ?? 'Suppression impossible.'),
     });
   }
 

@@ -1,70 +1,91 @@
-<div class="head">
-  <span class="tag">Aide à la décision</span>
-  <h1 style="color: rgba(246, 241, 231, 0.85)">Statistiques</h1>
-  <p style="color: rgba(246, 241, 231, 0.85)">
-    Indicateurs pour piloter les stocks, la tarification et le personnel.
-  </p>
-</div>
-
-@if (chargement()) {
-  <div class="state">Analyse des données…</div>
-}
-
-<!-- Chiffres clés -->
-<div class="cles">
-  <div class="cle">
-    <span class="cle-label">🍽️ Produit le plus vendu</span>
-    <span class="cle-val">{{ produitTop() }}</span>
-    <span class="cle-sub">Pensez au réapprovisionnement</span>
-  </div>
-  <div class="cle">
-    <span class="cle-label">🏢 Espace le plus réservé</span>
-    <span class="cle-val">{{ espaceTop() }}</span>
-    <span class="cle-sub">Le plus rentable</span>
-  </div>
-  <div class="cle">
-    <span class="cle-label">📅 Jour le plus actif</span>
-    <span class="cle-val">{{ jourTop() }}</span>
-    <span class="cle-sub">Prévoyez plus de personnel</span>
-  </div>
-</div>
-
-<!-- Graphiques -->
-<div class="graphs">
-  <div class="graph-card">
-    <h3>Top 5 des produits (stocks)</h3>
-    <p class="graph-sub">Les produits à garder en stock en priorité.</p>
-    <canvas id="graphProduits"></canvas>
-  </div>
-
-  <div class="graph-card">
-    <h3>Types de location (tarification)</h3>
-    <p class="graph-sub">Répartition des formules choisies par les clients.</p>
-    <canvas id="graphTypes"></canvas>
-  </div>
-
-  <div class="graph-card large">
-    <h3>Activité par jour (personnel)</h3>
-    <p class="graph-sub">Les jours les plus chargés pour ajuster les équipes.</p>
-    <canvas id="graphActivite"></canvas>
-  </div>
-</div>
-
-<!-- Tableau détaillé des espaces -->
-<div class="table-card">
-  <h3>Détail par espace</h3>
-  <div class="mini-table">
-    <div class="mt-head">
-      <span>Espace</span>
-      <span>Réservations</span>
-      <span>Revenus</span>
+<div class="page">
+  <header class="page-entete">
+    <div>
+      <h1 class="titre-l">Statistiques</h1>
+      <p>Stocks, tarification, personnel : ce que disent vos chiffres.</p>
     </div>
-    @for (e of espaces(); track e.nom) {
-      <div class="mt-row">
-        <span>{{ e.nom }}</span>
-        <span>{{ e.nb_reservations }}</span>
-        <span>{{ e.revenus | number }} F</span>
+  </header>
+
+  <div class="grille" style="--min: 240px">
+    <div class="stat" data-ton="attente">
+      <span class="stat-icone"><app-icone nom="couverts" /></span>
+      <span class="stat-valeur" style="font-size: 1.5rem">{{ produitTop() }}</span>
+      <span class="stat-label">Produit le plus vendu, à réapprovisionner en priorité</span>
+    </div>
+    <div class="stat" data-ton="succes">
+      <span class="stat-icone"><app-icone nom="batiment" /></span>
+      <span class="stat-valeur" style="font-size: 1.5rem">{{ espaceTop() }}</span>
+      <span class="stat-label">Espace le plus réservé</span>
+    </div>
+    <div class="stat">
+      <span class="stat-icone"><app-icone nom="calendrier" /></span>
+      <span class="stat-valeur" style="font-size: 1.5rem">{{ jourTop() }}</span>
+      <span class="stat-label">Jour le plus actif, prévoyez plus de personnel</span>
+    </div>
+  </div>
+
+  <div class="grille-2" style="margin-top: 1.25rem">
+    <section class="carte pile">
+      <div>
+        <h2 class="titre-s">Top 5 des produits</h2>
+        <p class="texte-doux">Les produits à garder en stock en priorité.</p>
+      </div>
+      <div class="zone-graphique">
+        <canvas #graphProduits role="img" aria-label="Top 5 des produits vendus"></canvas>
+      </div>
+    </section>
+    <section class="carte pile">
+      <div>
+        <h2 class="titre-s">Formules de location</h2>
+        <p class="texte-doux">Répartition des formules choisies par les clients.</p>
+      </div>
+      <div class="zone-graphique">
+        <canvas #graphTypes role="img" aria-label="Répartition des formules de location"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <section class="carte pile" style="margin-top: 1.25rem">
+    <div>
+      <h2 class="titre-s">Activité par jour de la semaine</h2>
+      <p class="texte-doux">Les jours les plus chargés, pour ajuster les équipes.</p>
+    </div>
+    <div class="zone-graphique haute">
+      <canvas #graphActivite role="img" aria-label="Activité par jour de la semaine"></canvas>
+    </div>
+  </section>
+
+  <section class="pile" style="margin-top: 1.25rem">
+    <h2 class="titre-s">Détail par espace</h2>
+    @if (chargement()) {
+      <div class="squelette" style="height: 8rem"></div>
+    } @else if (espaces().length === 0) {
+      <div class="etat-vide">
+        <span class="etat-vide-icone"><app-icone nom="graphique" [taille]="26" /></span>
+        <h3>Pas encore de données</h3>
+        <p>Les chiffres par espace apparaîtront dès les premières réservations.</p>
+      </div>
+    } @else {
+      <div class="tableau-cadre">
+        <table class="tableau">
+          <thead>
+            <tr>
+              <th>Espace</th>
+              <th class="num">Réservations</th>
+              <th class="num">Revenus</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of espaces(); track e.nom) {
+              <tr>
+                <td>{{ e.nom }}</td>
+                <td class="num">{{ e.nb_reservations }}</td>
+                <td class="num">{{ e.revenus | number }} F</td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     }
-  </div>
+  </section>
 </div>

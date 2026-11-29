@@ -1,33 +1,34 @@
-<div class="head">
-  <span class="tag">Système</span>
-  <h1>Journal d'audit</h1>
-  <p>Historique des actions sensibles effectuées dans le système.</p>
-</div>
-
-@if (chargement()) {
-  <div class="state">Chargement…</div>
-}
-@if (erreur()) {
-  <div class="state erreur">{{ erreur() }}</div>
-}
-
-@if (!chargement() && !erreur()) {
-  @if (logs().length === 0) {
-    <div class="vide">Aucune action enregistrée pour le moment.</div>
-  } @else {
-    <div class="timeline">
-      @for (log of logs(); track log.id_log) {
-        <div class="log-item">
-          <div class="log-ic">{{ icone(log.action) }}</div>
-          <div class="log-body">
-            <div class="log-action">{{ log.details || log.action }}</div>
-            <div class="log-meta">
-              <span class="log-auteur">{{ log.nom_utilisateur || 'Système' }}</span>
-              <span class="log-date">{{ log.date_action | date: 'dd MMM yyyy à HH:mm' }}</span>
-            </div>
-          </div>
-        </div>
-      }
+<div class="page">
+  <header class="page-entete">
+    <div>
+      <h1 class="titre-l">Journal d'audit</h1>
+      <p>Historique des actions sensibles effectuées dans le système.</p>
     </div>
+  </header>
+
+  @if (chargement()) {
+    <div class="pile">
+      @for (i of [1, 2, 3, 4, 5]; track i) { <div class="squelette" style="height: 4.5rem; border-radius: var(--r-m)"></div> }
+    </div>
+  } @else if (erreur()) {
+    <div class="alerte">{{ erreur() }}</div>
+  } @else if (logs().length === 0) {
+    <div class="etat-vide">
+      <span class="etat-vide-icone"><app-icone nom="journal" /></span>
+      <h3>Aucune action enregistrée</h3>
+      <p>Les créations, modifications et désactivations de comptes apparaîtront ici.</p>
+    </div>
+  } @else {
+    <ul class="pile" style="--espace: 0.6rem; list-style: none; margin: 0; padding: 0">
+      @for (log of logs(); track log.id_log) {
+        <li class="carte carte-plate rangee" style="flex-wrap: nowrap; --espace: 1rem; padding: 0.9rem 1.1rem">
+          <span class="avatar" style="flex: none"><app-icone [nom]="icone(log.action)" [taille]="18" /></span>
+          <div style="min-width: 0; flex: 1">
+            <div style="font-weight: 600">{{ log.details || log.action }}</div>
+            <div class="texte-doux" style="font-size: 0.85rem">{{ log.nom_utilisateur || 'Système' }} · {{ log.date_action | date: 'dd MMM yyyy à HH:mm' }}</div>
+          </div>
+        </li>
+      }
+    </ul>
   }
-}
+</div>

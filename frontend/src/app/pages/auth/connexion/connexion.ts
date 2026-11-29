@@ -2,11 +2,14 @@ import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth';
+import { Ciel } from '../../../shared/ciel/ciel';
+import { Icone } from '../../../shared/icone/icone';
+import { Logo } from '../../../shared/logo/logo';
 
 @Component({
   selector: 'app-connexion',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Ciel, Icone, Logo],
   templateUrl: './connexion.html',
   styleUrl: './connexion.css',
 })

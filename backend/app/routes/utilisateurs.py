@@ -11,259 +11,197 @@ Chaque action sensible est journalisée dans logs_admin.
 """
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
-from app.base_de_donnees import obtenir_connexion
-from app.securite import utilisateur_courant, exiger_roles, hacher_mot_de_passe
+from app.base_de_donnees import obtenir_session
 from app.journalisation import enregistrer_log
-from app.schemas.utilisateur import (
-    CreationUtilisateur,
-    UtilisateurModification,
-    UtilisateurReponse,
-)
+from app.modeles.commande import Commande
+from app.modeles.point_historique import PointHistorique
+from app.modeles.reservation import Reservation
+from app.modeles.utilisateur import Utilisateur
+from app.schemas.utilisateur import CreationUtilisateur, UtilisateurModification, UtilisateurReponse
+from app.securite import exiger_roles, hacher_mot_de_passe
 
 router = APIRouter(prefix="/utilisateurs", tags=["Utilisateurs (Admin)"])
 
+ADMIN = Depends(exiger_roles("admin"))
 
-@router.get(
-    "",
-    response_model=list[UtilisateurReponse],
-    dependencies=[Depends(exiger_roles("admin"))],
-)
+
+def _utilisateur_ou_404(session: Session, id_utilisateur: int) -> Utilisateur:
+    utilisateur = session.get(Utilisateur, id_utilisateur)
+    if utilisateur is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Utilisateur introuvable")
+    return utilisateur
+
+
+def _email_deja_pris(session: Session, email: str, sauf_id: Optional[int] = None) -> bool:
+    requete = select(Utilisateur.id_utilisateur).where(Utilisateur.email == email)
+    if sauf_id is not None:
+        requete = requete.where(Utilisateur.id_utilisateur != sauf_id)
+    return session.scalar(requete) is not None
+
+
+def _compter(session: Session, modele, colonne, valeur) -> int:
+    return session.scalar(select(func.count()).select_from(modele).where(colonne == valeur)) or 0
+
+
+@router.get("", response_model=list[UtilisateurReponse], dependencies=[ADMIN])
 def lister_utilisateurs(
     role: Optional[str] = Query(None, description="Filtrer par rôle"),
     actif: Optional[bool] = Query(None, description="Filtrer par statut actif/inactif"),
-    conn=Depends(obtenir_connexion),
+    session: Session = Depends(obtenir_session),
 ):
     """Liste tous les utilisateurs (admin uniquement)."""
-    requete = "SELECT * FROM utilisateurs WHERE 1=1"
-    parametres = []
+    requete = select(Utilisateur).order_by(Utilisateur.date_inscription.desc())
     if role is not None:
-        requete += " AND role = %s"
-        parametres.append(role)
+        requete = requete.where(Utilisateur.role == role)
     if actif is not None:
-        requete += " AND actif = %s"
-        parametres.append(actif)
-    requete += " ORDER BY date_inscription DESC"
-
-    with conn.cursor() as cur:
-        cur.execute(requete, parametres)
-        return cur.fetchall()
+        requete = requete.where(Utilisateur.actif == actif)
+    return session.scalars(requete).all()
 
 
-@router.get(
-    "/{id_utilisateur}",
-    dependencies=[Depends(exiger_roles("admin"))],
-)
-def obtenir_utilisateur(id_utilisateur: int, conn=Depends(obtenir_connexion)):
+@router.get("/{id_utilisateur}", dependencies=[ADMIN])
+def obtenir_utilisateur(id_utilisateur: int, session: Session = Depends(obtenir_session)):
     """Détail complet d'un utilisateur (admin uniquement), avec ses statistiques d'activité."""
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT id_utilisateur, nom, prenom, email, telephone, role, actif,
-                   date_inscription, points_fidelite
-            FROM utilisateurs WHERE id_utilisateur = %s
-            """,
-            (id_utilisateur,),
-        )
-        u = cur.fetchone()
-        if u is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Utilisateur introuvable")
-
-        # Compter son activité (pour information)
-        cur.execute("SELECT COUNT(*) AS nb FROM reservations WHERE id_client = %s", (id_utilisateur,))
-        nb_resa = cur.fetchone()["nb"]
-
-        cur.execute("SELECT COUNT(*) AS nb FROM commandes WHERE id_vendeur = %s", (id_utilisateur,))
-        nb_cmd_vendeur = cur.fetchone()["nb"]
-
-        cur.execute("SELECT COUNT(*) AS nb FROM reservations WHERE id_gestionnaire = %s", (id_utilisateur,))
-        nb_resa_gerees = cur.fetchone()["nb"]
-
+    u = _utilisateur_ou_404(session, id_utilisateur)
     return {
-        **u,
-        "date_inscription": u["date_inscription"].isoformat() if u["date_inscription"] else None,
-        "nb_reservations": nb_resa,
-        "nb_commandes_vendeur": nb_cmd_vendeur,
-        "nb_reservations_gerees": nb_resa_gerees,
+        "id_utilisateur": u.id_utilisateur,
+        "nom": u.nom,
+        "prenom": u.prenom,
+        "email": u.email,
+        "telephone": u.telephone,
+        "role": u.role,
+        "actif": u.actif,
+        "points_fidelite": u.points_fidelite,
+        "date_inscription": u.date_inscription.isoformat() if u.date_inscription else None,
+        "nb_reservations": _compter(session, Reservation, Reservation.id_client, id_utilisateur),
+        "nb_commandes_vendeur": _compter(session, Commande, Commande.id_vendeur, id_utilisateur),
+        "nb_reservations_gerees": _compter(session, Reservation, Reservation.id_gestionnaire, id_utilisateur),
     }
 
-@router.post(
-    "",
-    response_model=UtilisateurReponse,
-    status_code=status.HTTP_201_CREATED,
-)
+
+@router.post("", response_model=UtilisateurReponse, status_code=status.HTTP_201_CREATED)
 def creer_utilisateur(
     donnees: CreationUtilisateur,
-    admin: dict = Depends(exiger_roles("admin")),
-    conn=Depends(obtenir_connexion),
+    admin: Utilisateur = Depends(exiger_roles("admin")),
+    session: Session = Depends(obtenir_session),
 ):
     """Crée un utilisateur avec un rôle choisi (admin uniquement)."""
-    with conn.cursor() as cur:
-        cur.execute("SELECT id_utilisateur FROM utilisateurs WHERE email = %s", (donnees.email,))
-        if cur.fetchone() is not None:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Cet email est déjà utilisé")
+    if _email_deja_pris(session, donnees.email):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Cet email est déjà utilisé")
 
-        mot_de_passe_hache = hacher_mot_de_passe(donnees.mot_de_passe)
-        cur.execute(
-            """
-            INSERT INTO utilisateurs (nom, prenom, email, mot_de_passe, telephone, role)
-            VALUES (%s, %s, %s, %s, %s, %s)
-            RETURNING *
-            """,
-            (
-                donnees.nom, donnees.prenom, donnees.email, mot_de_passe_hache,
-                donnees.telephone, donnees.role,
-            ),
-        )
-        nouvel_utilisateur = cur.fetchone()
+    nouvel_utilisateur = Utilisateur(
+        nom=donnees.nom,
+        prenom=donnees.prenom,
+        email=donnees.email,
+        mot_de_passe=hacher_mot_de_passe(donnees.mot_de_passe),
+        telephone=donnees.telephone,
+        role=donnees.role,
+    )
+    session.add(nouvel_utilisateur)
+    session.flush()  # obtient l'id avant d'écrire le log
 
-        enregistrer_log(
-            conn, admin["id_utilisateur"], "creation_utilisateur",
-            "utilisateur", nouvel_utilisateur["id_utilisateur"],
-            f"Création d'un compte {donnees.role} : {donnees.email}",
-        )
-        conn.commit()
-
+    enregistrer_log(
+        session, admin.id_utilisateur, "creation_utilisateur", "utilisateur",
+        nouvel_utilisateur.id_utilisateur, f"Création d'un compte {donnees.role} : {donnees.email}",
+    )
+    session.commit()
+    session.refresh(nouvel_utilisateur)
     return nouvel_utilisateur
 
 
-@router.put(
-    "/{id_utilisateur}",
-    response_model=UtilisateurReponse,
-)
+@router.put("/{id_utilisateur}", response_model=UtilisateurReponse)
 def modifier_utilisateur(
     id_utilisateur: int,
     donnees: UtilisateurModification,
-    admin: dict = Depends(exiger_roles("admin")),
-    conn=Depends(obtenir_connexion),
+    admin: Utilisateur = Depends(exiger_roles("admin")),
+    session: Session = Depends(obtenir_session),
 ):
     """Modifie un utilisateur (admin uniquement)."""
     champs_fournis = donnees.model_dump(exclude_unset=True)
     if not champs_fournis:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Aucune donnée à modifier")
 
-    with conn.cursor() as cur:
-        cur.execute("SELECT id_utilisateur FROM utilisateurs WHERE id_utilisateur = %s", (id_utilisateur,))
-        if cur.fetchone() is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Utilisateur introuvable")
+    utilisateur = _utilisateur_ou_404(session, id_utilisateur)
 
-        # Vérifier l'unicité de l'email si modifié
-        if "email" in champs_fournis:
-            cur.execute(
-                "SELECT id_utilisateur FROM utilisateurs WHERE email = %s AND id_utilisateur <> %s",
-                (champs_fournis["email"], id_utilisateur),
-            )
-            if cur.fetchone() is not None:
-                raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Cet email est déjà utilisé")
+    if "email" in champs_fournis and _email_deja_pris(session, champs_fournis["email"], sauf_id=id_utilisateur):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Cet email est déjà utilisé")
 
-        clauses = ", ".join(f"{champ} = %s" for champ in champs_fournis)
-        valeurs = list(champs_fournis.values())
-        valeurs.append(id_utilisateur)
+    for champ, valeur in champs_fournis.items():
+        setattr(utilisateur, champ, valeur)
 
-        cur.execute(f"UPDATE utilisateurs SET {clauses} WHERE id_utilisateur = %s RETURNING *", valeurs)
-        utilisateur_modifie = cur.fetchone()
-
-        enregistrer_log(
-            conn, admin["id_utilisateur"], "modification_utilisateur",
-            "utilisateur", id_utilisateur,
-            f"Champs modifiés : {', '.join(champs_fournis.keys())}",
-        )
-        conn.commit()
-
-    return utilisateur_modifie
+    enregistrer_log(
+        session, admin.id_utilisateur, "modification_utilisateur", "utilisateur", id_utilisateur,
+        f"Champs modifiés : {', '.join(champs_fournis.keys())}",
+    )
+    session.commit()
+    session.refresh(utilisateur)
+    return utilisateur
 
 
-@router.put(
-    "/{id_utilisateur}/statut",
-    response_model=UtilisateurReponse,
-)
+@router.put("/{id_utilisateur}/statut", response_model=UtilisateurReponse)
 def activer_desactiver(
     id_utilisateur: int,
     actif: bool = Query(..., description="true = activer, false = désactiver"),
-    admin: dict = Depends(exiger_roles("admin")),
-    conn=Depends(obtenir_connexion),
+    admin: Utilisateur = Depends(exiger_roles("admin")),
+    session: Session = Depends(obtenir_session),
 ):
     """Active ou désactive un compte (admin uniquement). La désactivation empêche la connexion."""
-    if id_utilisateur == admin["id_utilisateur"]:
+    if id_utilisateur == admin.id_utilisateur:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Vous ne pouvez pas désactiver votre propre compte",
         )
 
-    with conn.cursor() as cur:
-        cur.execute("SELECT id_utilisateur FROM utilisateurs WHERE id_utilisateur = %s", (id_utilisateur,))
-        if cur.fetchone() is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Utilisateur introuvable")
+    utilisateur = _utilisateur_ou_404(session, id_utilisateur)
+    utilisateur.actif = actif
 
-        cur.execute(
-            "UPDATE utilisateurs SET actif = %s WHERE id_utilisateur = %s RETURNING *",
-            (actif, id_utilisateur),
-        )
-        utilisateur = cur.fetchone()
-
-        enregistrer_log(
-            conn, admin["id_utilisateur"],
-            "activation_compte" if actif else "desactivation_compte",
-            "utilisateur", id_utilisateur,
-            f"Compte {'activé' if actif else 'désactivé'}",
-        )
-        conn.commit()
-
+    enregistrer_log(
+        session, admin.id_utilisateur,
+        "activation_compte" if actif else "desactivation_compte",
+        "utilisateur", id_utilisateur, f"Compte {'activé' if actif else 'désactivé'}",
+    )
+    session.commit()
+    session.refresh(utilisateur)
     return utilisateur
-@router.delete(
-    "/{id_utilisateur}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    dependencies=[Depends(exiger_roles("admin"))],
-)
+
+
+@router.delete("/{id_utilisateur}", status_code=status.HTTP_204_NO_CONTENT)
 def supprimer_utilisateur(
     id_utilisateur: int,
-    admin: dict = Depends(utilisateur_courant),
-    conn=Depends(obtenir_connexion),
+    admin: Utilisateur = Depends(exiger_roles("admin")),
+    session: Session = Depends(obtenir_session),
 ):
     """
     Supprime un utilisateur UNIQUEMENT s'il n'a aucun historique lié.
     Sinon, refuse (il faut le désactiver pour préserver l'intégrité).
     """
-    # Empêcher un admin de se supprimer lui-même
-    if id_utilisateur == admin["id_utilisateur"]:
+    if id_utilisateur == admin.id_utilisateur:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Vous ne pouvez pas supprimer votre propre compte.",
         )
 
-    with conn.cursor() as cur:
-        cur.execute("SELECT nom, prenom FROM utilisateurs WHERE id_utilisateur = %s", (id_utilisateur,))
-        u = cur.fetchone()
-        if u is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Utilisateur introuvable")
+    u = _utilisateur_ou_404(session, id_utilisateur)
 
-        # Vérifier tout l'historique possible
-        cur.execute(
-            """
-            SELECT
-              (SELECT COUNT(*) FROM reservations WHERE id_client = %s) AS resa_client,
-              (SELECT COUNT(*) FROM reservations WHERE id_gestionnaire = %s) AS resa_gest,
-              (SELECT COUNT(*) FROM commandes WHERE id_vendeur = %s) AS cmd_vendeur,
-              (SELECT COUNT(*) FROM commandes WHERE id_client = %s) AS cmd_client,
-              (SELECT COUNT(*) FROM points_historique WHERE id_client = %s) AS points
-            """,
-            (id_utilisateur, id_utilisateur, id_utilisateur, id_utilisateur, id_utilisateur),
+    total = (
+        _compter(session, Reservation, Reservation.id_client, id_utilisateur)
+        + _compter(session, Reservation, Reservation.id_gestionnaire, id_utilisateur)
+        + _compter(session, Commande, Commande.id_vendeur, id_utilisateur)
+        + _compter(session, Commande, Commande.id_client, id_utilisateur)
+        + _compter(session, PointHistorique, PointHistorique.id_client, id_utilisateur)
+    )
+    if total > 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Impossible de supprimer {u.prenom} {u.nom} : "
+                f"ce compte a un historique ({total} élément(s) liés). Désactivez-le plutôt."
+            ),
         )
-        h = cur.fetchone()
-        total = h["resa_client"] + h["resa_gest"] + h["cmd_vendeur"] + h["cmd_client"] + h["points"]
 
-        if total > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=(
-                    f"Impossible de supprimer {u['prenom']} {u['nom']} : "
-                    f"ce compte a un historique ({total} élément(s) liés). Désactivez-le plutôt."
-                ),
-            )
-
-        # Aucun historique -> suppression autorisée
-        cur.execute("DELETE FROM utilisateurs WHERE id_utilisateur = %s", (id_utilisateur,))
-        conn.commit()
-
+    session.delete(u)
+    session.commit()
     return None

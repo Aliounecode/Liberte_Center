@@ -1,126 +1,151 @@
-<div class="head">
+<div class="page">
+  <header class="page-entete">
+    <div>
+      <h1 class="titre-l">Espaces</h1>
+      <p>Gérez les espaces de coworking, leurs tarifs et leurs photos.</p>
+    </div>
+    <button class="btn btn-primaire" type="button" (click)="ouvrirCreation()">
+      <app-icone nom="plus" [taille]="18" /> Nouvel espace
+    </button>
+  </header>
+
   @if (erreur()) {
-    <div class="alerte-erreur">{{ erreur() }}</div>
+    <div class="alerte">{{ erreur() }}</div>
   }
-  <div>
-    <span class="tag">Configuration</span>
-    <h1 style="color: rgba(246, 241, 231, 0.85)">Espaces</h1>
-    <p style="color: rgba(246, 241, 231, 0.85)">
-      Gérez les espaces de coworking de Liberté Center.
-    </p>
-  </div>
-  <button class="btn-ajouter" (click)="ouvrirCreation()">+ Nouvel espace</button>
-</div>
 
-@if (chargement()) {
-  <div class="state">Chargement…</div>
-}
-@if (erreur()) {
-  <div class="state erreur">{{ erreur() }}</div>
-}
-
-@if (!chargement() && !erreur()) {
-  <div class="grille">
-    @for (espace of espaces(); track espace.id_espace) {
-      <div class="esp-card" [class.inactif]="!espace.disponible">
-        <div class="esp-top">
-          <h3>{{ espace.nom }}</h3>
-          <span class="esp-type">{{ espace.type }}</span>
-        </div>
-        <div class="esp-prix">
-          <div>
-            <span>Jour</span><b>{{ espace.prix_jour | number }} F</b>
-          </div>
-          @if (espace.prix_demi_journee) {
-            <div>
-              <span>½ journée</span><b>{{ espace.prix_demi_journee | number }} F</b>
+  @if (chargement()) {
+    <div class="grille" style="--min: 300px">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="squelette" style="height: 22rem; border-radius: var(--r-l)"></div>
+      }
+    </div>
+  } @else if (!erreur()) {
+    @if (espaces().length === 0) {
+      <div class="etat-vide">
+        <span class="etat-vide-icone"><app-icone nom="batiment" [taille]="26" /></span>
+        <h3>Aucun espace pour l'instant</h3>
+        <p>Ajoutez votre premier espace pour permettre aux clients de réserver.</p>
+        <button class="btn btn-primaire" type="button" (click)="ouvrirCreation()">Nouvel espace</button>
+      </div>
+    } @else {
+      <div class="grille" style="--min: 300px">
+        @for (espace of espaces(); track espace.id_espace) {
+          <article class="carte carte-espace" [class.inactif]="!espace.disponible">
+            <div class="visuel">
+              <app-motif [graine]="espace.id_espace" />
+              @if (espace.photo_url) {
+                <app-image [url]="espace.photo_url" [alt]="espace.nom" [largeur]="640" tailles="(min-width: 900px) 33vw, 100vw" />
+              }
+              <span class="badge badge-coin" [attr.data-statut]="espace.disponible ? 'disponible' : 'indisponible'">
+                {{ espace.disponible ? 'Disponible' : 'Désactivé' }}
+              </span>
             </div>
-          }
-          @if (espace.prix_mois) {
-            <div>
-              <span>Mois</span><b>{{ espace.prix_mois | number }} F</b>
+            <div class="corps">
+              <div>
+                <h2 class="titre-s">{{ espace.nom }}</h2>
+                <p class="texte-doux rangee" style="gap: 0.4rem">
+                  {{ espace.type.replace('_', ' ') }} · <app-icone nom="personnes" [taille]="16" /> {{ espace.capacite }} places
+                </p>
+              </div>
+              <div class="prix-ligne">
+                <div><span>Jour</span><strong>{{ espace.prix_jour | number }} F</strong></div>
+                @if (espace.prix_demi_journee) {
+                  <div><span>Demi-journée</span><strong>{{ espace.prix_demi_journee | number }} F</strong></div>
+                }
+                @if (espace.prix_mois) {
+                  <div><span>Mois</span><strong>{{ espace.prix_mois | number }} F</strong></div>
+                }
+              </div>
+              <div class="rangee">
+                <button class="btn btn-secondaire btn-sm" type="button" (click)="ouvrirEdition(espace)">
+                  <app-icone nom="crayon" [taille]="16" /> Modifier
+                </button>
+                <button class="btn btn-fantome btn-sm" type="button" (click)="basculerDisponibilite(espace)">
+                  {{ espace.disponible ? 'Désactiver' : 'Activer' }}
+                </button>
+                <button class="btn btn-fantome btn-sm btn-icone" type="button" [attr.aria-label]="'Supprimer ' + espace.nom" (click)="supprimer(espace)">
+                  <app-icone nom="corbeille" [taille]="16" />
+                </button>
+              </div>
             </div>
-          }
-        </div>
-        <div class="esp-meta">👤 {{ espace.capacite }} places</div>
-        <div class="esp-actions">
-          <button class="btn-mod" (click)="ouvrirEdition(espace)">Modifier</button>
-          <button class="btn-toggle" (click)="basculerDisponibilite(espace)">
-            {{ espace.disponible ? 'Désactiver' : 'Activer' }}
-          </button>
-          <button class="btn-suppr" (click)="supprimer(espace)">Supprimer</button>
-        </div>
+          </article>
+        }
       </div>
     }
-  </div>
-}
+  }
+</div>
 
-<!-- MODALE -->
 @if (modaleOuverte()) {
-  <div class="overlay" (click)="fermerModale()">
-    <div class="modale" (click)="$event.stopPropagation()">
-      <h2>{{ modeEdition() ? "Modifier l'espace" : 'Nouvel espace' }}</h2>
+  <div class="modale-fond" (click)="fermerModale()" role="presentation">
+    <form class="modale modale-large" role="dialog" aria-modal="true" aria-labelledby="titre-espace" (click)="$event.stopPropagation()" (ngSubmit)="enregistrer()">
+      <div class="modale-entete">
+        <h2 class="titre-m" id="titre-espace">{{ modeEdition() ? "Modifier l'espace" : 'Nouvel espace' }}</h2>
+        <button class="btn btn-fantome btn-icone" type="button" aria-label="Fermer" (click)="fermerModale()">
+          <app-icone nom="fermer" />
+        </button>
+      </div>
 
-      <div class="champ">
-        <label>Nom</label>
-        <input type="text" [(ngModel)]="f.nom" placeholder="Bureau Privé 1" />
-      </div>
-      <div class="champ-row">
-        <div class="champ">
-          <label>Type</label>
-          <select [(ngModel)]="f.type">
-            <option value="bureau">Bureau</option>
-            <option value="salle reunion">Salle de réunion</option>
-            <option value="open space">Open space</option>
-            <option value="studio">Studio</option>
-          </select>
-        </div>
-        <div class="champ">
-          <label>Capacité</label>
-          <input type="number" [(ngModel)]="f.capacite" min="1" />
-        </div>
-      </div>
-      <div class="champ-row">
-        <div class="champ">
-          <label>Prix / jour</label>
-          <input type="number" [(ngModel)]="f.prix_jour" min="0" />
-        </div>
-        <div class="champ">
-          <label>Prix / demi-journée</label>
-          <input type="number" [(ngModel)]="f.prix_demi_journee" min="0" />
-        </div>
-      </div>
-      <div class="champ">
-        <label>Prix / mois (optionnel)</label>
-        <input type="number" [(ngModel)]="f.prix_mois" min="0" />
-      </div>
-      <div class="champ">
-        <label>Description</label>
-        <input
-          type="text"
-          [(ngModel)]="f.description"
-          placeholder="Bureau privé pour petite équipe"
+      <div class="pile">
+        <app-televerseur-image
+          libelle="Photo de l'espace"
+          [urlActuelle]="photoApercu() ?? photoActuelle()"
+          [graine]="idEnCours() ?? 'nouveau'"
+          [enCours]="photoEnCours()"
+          (fichierChoisi)="choisirPhoto($event)"
+          (retire)="retirerPhoto()"
         />
-      </div>
-      <div class="champ">
-        <label>Équipements</label>
-        <input
-          type="text"
-          [(ngModel)]="f.equipements"
-          placeholder="Wifi, climatisation, projecteur"
-        />
+        <div class="rangee-champs">
+          <div class="champ">
+            <label for="en">Nom</label>
+            <input id="en" name="nom" type="text" [(ngModel)]="f.nom" placeholder="Bureau privé Baobab" />
+          </div>
+          <div class="champ">
+            <label for="et">Type</label>
+            <select id="et" name="type" [(ngModel)]="f.type">
+              <option value="bureau">Bureau</option>
+              <option value="salle reunion">Salle de réunion</option>
+              <option value="open space">Open space</option>
+              <option value="studio">Studio</option>
+            </select>
+          </div>
+          <div class="champ">
+            <label for="ec">Capacité</label>
+            <input id="ec" name="capacite" type="number" [(ngModel)]="f.capacite" min="1" />
+          </div>
+        </div>
+        <div class="rangee-champs">
+          <div class="champ">
+            <label for="pj">Prix par jour (F)</label>
+            <input id="pj" name="prix_jour" type="number" [(ngModel)]="f.prix_jour" min="0" />
+          </div>
+          <div class="champ">
+            <label for="pd">Prix demi-journée (F)</label>
+            <input id="pd" name="prix_demi_journee" type="number" [(ngModel)]="f.prix_demi_journee" min="0" />
+          </div>
+          <div class="champ">
+            <label for="pm">Prix par mois (F)</label>
+            <input id="pm" name="prix_mois" type="number" [(ngModel)]="f.prix_mois" min="0" />
+          </div>
+        </div>
+        <div class="champ">
+          <label for="ed">Description</label>
+          <input id="ed" name="description" type="text" [(ngModel)]="f.description" placeholder="Bureau privé pour une petite équipe" />
+        </div>
+        <div class="champ">
+          <label for="ee">Équipements</label>
+          <input id="ee" name="equipements" type="text" [(ngModel)]="f.equipements" placeholder="Wi-Fi fibre, climatisation, écran" />
+        </div>
+        @if (erreurModale()) {
+          <div class="alerte">{{ erreurModale() }}</div>
+        }
       </div>
 
-      @if (erreurModale()) {
-        <div class="alerte">{{ erreurModale() }}</div>
-      }
-
-      <div class="modale-actions">
-        <button class="btn-annuler" (click)="fermerModale()">Annuler</button>
-        <button class="btn-confirmer" (click)="enregistrer()" [disabled]="envoi()">
+      <div class="modale-pied">
+        <button class="btn btn-fantome" type="button" (click)="fermerModale()">Annuler</button>
+        <button class="btn btn-primaire" type="submit" [disabled]="envoi()">
           {{ envoi() ? 'Enregistrement…' : modeEdition() ? 'Enregistrer' : "Créer l'espace" }}
         </button>
       </div>
-    </div>
+    </form>
   </div>
 }

@@ -1,4 +1,4 @@
-import { Component, signal, OnInit, AfterViewInit, ElementRef, viewChild } from '@angular/core';
+import { Component, signal, effect, ElementRef, OnDestroy, inject, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import {
   StatistiquesService,
@@ -7,16 +7,21 @@ import {
   StatType,
   StatJour,
 } from '../../../core/services/statistiques';
+import { ThemeService } from '../../../core/services/theme';
+import { Icone } from '../../../shared/icone/icone';
 import Chart from 'chart.js/auto';
 
 @Component({
   selector: 'app-gestion-statistiques',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, Icone],
   templateUrl: './statistiques.html',
   styleUrl: './statistiques.css',
 })
-export class GestionStatistiques implements OnInit {
+export class GestionStatistiques implements OnDestroy {
+  private statsService = inject(StatistiquesService);
+  private theme = inject(ThemeService);
+
   produits = signal<StatProduit[]>([]);
   espaces = signal<StatEspace[]>([]);
   typesLocation = signal<StatType[]>([]);
@@ -24,27 +29,26 @@ export class GestionStatistiques implements OnInit {
   cmdParJour = signal<StatJour[]>([]);
   chargement = signal(true);
 
-  // Chiffres clés calculés
   produitTop = signal<string>('—');
   espaceTop = signal<string>('—');
   jourTop = signal<string>('—');
 
   private nomsJours = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 
-  constructor(private statsService: StatistiquesService) {}
+  private canvasProduits = viewChild<ElementRef<HTMLCanvasElement>>('graphProduits');
+  private canvasTypes = viewChild<ElementRef<HTMLCanvasElement>>('graphTypes');
+  private canvasActivite = viewChild<ElementRef<HTMLCanvasElement>>('graphActivite');
+  private graphiques: Chart[] = [];
 
-  ngOnInit() {
-    // Charger les 3 sources en parallèle
+  constructor() {
     this.statsService.produits().subscribe({
       next: (data) => {
         this.produits.set(data.produits);
         if (data.produits.length > 0 && data.produits[0].quantite_vendue > 0) {
           this.produitTop.set(data.produits[0].nom);
         }
-        this.dessinerGraphProduits();
       },
     });
-
     this.statsService.espaces().subscribe({
       next: (data) => {
         this.espaces.set(data.espaces);
@@ -52,31 +56,72 @@ export class GestionStatistiques implements OnInit {
         if (data.espaces.length > 0 && data.espaces[0].nb_reservations > 0) {
           this.espaceTop.set(data.espaces[0].nom);
         }
-        this.dessinerGraphTypes();
       },
     });
-
     this.statsService.activite().subscribe({
       next: (data) => {
         this.resaParJour.set(data.reservations_par_jour);
         this.cmdParJour.set(data.commandes_par_jour);
-        // Jour le plus actif (réservations)
         if (data.reservations_par_jour.length > 0) {
           const top = [...data.reservations_par_jour].sort((a, b) => b.nombre - a.nombre)[0];
           this.jourTop.set(this.nomsJours[top.jour]);
         }
-        this.dessinerGraphActivite();
         this.chargement.set(false);
       },
       error: () => this.chargement.set(false),
     });
+
+    // Redessine quand les données ou le thème (jour/nuit) changent
+    effect(() => {
+      this.theme.version();
+      this.produits();
+      this.typesLocation();
+      this.resaParJour();
+      this.cmdParJour();
+      const cp = this.canvasProduits();
+      const ct = this.canvasTypes();
+      const ca = this.canvasActivite();
+      if (!cp || !ct || !ca) return;
+      this.detruire();
+      const c = this.couleurs();
+      Chart.defaults.font.family = c.police;
+      Chart.defaults.color = c.encreDouce;
+      this.graphiques = [
+        this.graphProduits(cp.nativeElement, c),
+        this.graphTypes(ct.nativeElement, c),
+        this.graphActivite(ca.nativeElement, c),
+      ];
+    });
   }
 
-  private dessinerGraphProduits() {
-    const canvas = document.getElementById('graphProduits') as HTMLCanvasElement;
-    if (!canvas) return;
+  ngOnDestroy() {
+    this.detruire();
+  }
+
+  private detruire() {
+    this.graphiques.forEach((g) => g.destroy());
+    this.graphiques = [];
+  }
+
+  /** Lit les couleurs du thème courant depuis les variables CSS. */
+  private couleurs() {
+    const s = getComputedStyle(document.documentElement);
+    const v = (nom: string) => s.getPropertyValue(nom).trim();
+    return {
+      primaire: v('--primaire'),
+      accent: v('--accent'),
+      succes: v('--succes'),
+      attente: v('--attente'),
+      encreDouce: v('--encre-douce'),
+      trait: v('--trait'),
+      surface: v('--surface'),
+      police: v('--police-texte').split(',')[0].replace(/['"]/g, '') || 'sans-serif',
+    };
+  }
+
+  private graphProduits(canvas: HTMLCanvasElement, c: ReturnType<typeof this.couleurs>) {
     const top5 = this.produits().slice(0, 5);
-    new Chart(canvas, {
+    return new Chart(canvas, {
       type: 'bar',
       data: {
         labels: top5.map((p) => p.nom),
@@ -84,68 +129,76 @@ export class GestionStatistiques implements OnInit {
           {
             label: 'Quantité vendue',
             data: top5.map((p) => p.quantite_vendue),
-            backgroundColor: '#c75c33',
-            borderRadius: 8,
+            backgroundColor: c.primaire,
+            borderRadius: 10,
+            borderSkipped: false,
           },
         ],
       },
       options: {
         responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
         plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true } },
+        scales: {
+          x: { beginAtZero: true, grid: { color: c.trait }, border: { display: false } },
+          y: { grid: { display: false }, border: { display: false } },
+        },
       },
     });
   }
 
-  private dessinerGraphTypes() {
-    const canvas = document.getElementById('graphTypes') as HTMLCanvasElement;
-    if (!canvas) return;
+  private graphTypes(canvas: HTMLCanvasElement, c: ReturnType<typeof this.couleurs>) {
     const libelles: Record<string, string> = {
       demi_journee: 'Demi-journée',
       journee: 'Journée',
       mois: 'Mensuel',
     };
-    new Chart(canvas, {
+    return new Chart(canvas, {
       type: 'doughnut',
       data: {
         labels: this.typesLocation().map((t) => libelles[t.type] ?? t.type),
         datasets: [
           {
             data: this.typesLocation().map((t) => t.nombre),
-            backgroundColor: ['#d99a3a', '#c75c33', '#2f5d4f'],
-            borderWidth: 0,
+            backgroundColor: [c.attente, c.primaire, c.succes],
+            borderColor: c.surface,
+            borderWidth: 4,
+            hoverOffset: 6,
           },
         ],
       },
       options: {
         responsive: true,
-        plugins: { legend: { position: 'bottom' } },
+        maintainAspectRatio: false,
+        cutout: '66%',
+        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16 } } },
       },
     });
   }
 
-  private dessinerGraphActivite() {
-    const canvas = document.getElementById('graphActivite') as HTMLCanvasElement;
-    if (!canvas) return;
-    // Construire un tableau ordonné Lundi->Dimanche
+  private graphActivite(canvas: HTMLCanvasElement, c: ReturnType<typeof this.couleurs>) {
     const ordre = [1, 2, 3, 4, 5, 6, 0];
     const labels = ordre.map((j) => this.nomsJours[j].slice(0, 3));
     const resaData = ordre.map((j) => this.resaParJour().find((r) => r.jour === j)?.nombre ?? 0);
-    const cmdData = ordre.map((j) => this.cmdParJour().find((c) => c.jour === j)?.nombre ?? 0);
-
-    new Chart(canvas, {
+    const cmdData = ordre.map((j) => this.cmdParJour().find((x) => x.jour === j)?.nombre ?? 0);
+    return new Chart(canvas, {
       type: 'bar',
       data: {
         labels,
         datasets: [
-          { label: 'Réservations', data: resaData, backgroundColor: '#2f5d4f', borderRadius: 6 },
-          { label: 'Commandes café', data: cmdData, backgroundColor: '#d99a3a', borderRadius: 6 },
+          { label: 'Réservations', data: resaData, backgroundColor: c.accent, borderRadius: 8 },
+          { label: 'Commandes café', data: cmdData, backgroundColor: c.attente, borderRadius: 8 },
         ],
       },
       options: {
         responsive: true,
-        plugins: { legend: { position: 'bottom' } },
-        scales: { y: { beginAtZero: true } },
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16 } } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: c.trait }, border: { display: false } },
+          x: { grid: { display: false }, border: { display: false } },
+        },
       },
     });
   }

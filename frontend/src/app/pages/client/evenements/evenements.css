@@ -1,0 +1,14 @@
+.ev-onglets { margin-bottom: 1.5rem; }
+.ev-demande { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+.ev-form { padding: clamp(1.1rem, 3vw, 1.75rem); }
+.ev-intro { margin: 0.4rem 0 0; max-width: 60ch; }
+.ev-types { border: 0; margin: 0; padding: 0; }
+.ev-types legend { font-size: 0.88rem; font-weight: 650; margin-bottom: 0.5rem; padding: 0; }
+.ev-suivi .titre-m { margin-bottom: 1rem; }
+.ev-sq { height: 8rem; border-radius: var(--r-l); }
+.ev-demande-carte { padding: 1.1rem 1.25rem; display: grid; gap: 0.6rem; justify-items: start; }
+.ev-demande-tete { justify-content: space-between; width: 100%; }
+.ev-demande-tete .titre-s { margin: 0; }
+.ev-meta { margin: 0; font-size: 0.9rem; }
+.ev-demande-carte .alerte { width: 100%; margin: 0; }
+@media (max-width: 960px) { .ev-demande { grid-template-columns: 1fr; } }

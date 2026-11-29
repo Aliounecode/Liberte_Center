@@ -1,4 +1,4 @@
-import { Component, signal, OnInit } from '@angular/core';
+import { Component, signal, inject, OnInit } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReservationsService } from '../../../core/services/reservations';
@@ -9,15 +9,17 @@ import {
 } from '../../../core/services/paiements';
 import { Reservation } from '../../../core/models/reservation';
 import { FactureService } from '../../../core/services/facture';
+import { NotificationsService } from '../../../core/services/notifications';
+import { Icone } from '../../../shared/icone/icone';
 
 @Component({
   selector: 'app-gestion-paiements',
   standalone: true,
-  imports: [DecimalPipe, FormsModule],
+  imports: [DecimalPipe, FormsModule, Icone],
   templateUrl: './paiements.html',
-  styleUrl: './paiements.css',
 })
 export class GestionPaiements implements OnInit {
+  private notifications = inject(NotificationsService);
   reservations = signal<Reservation[]>([]);
   chargement = signal(true);
   erreur = signal<string | null>(null);
@@ -125,6 +127,7 @@ export class GestionPaiements implements OnInit {
       .subscribe({
         next: () => {
           this.envoi.set(false);
+          this.notifications.succes('Paiement enregistré.');
           this.chargerEtat(resa.id_reservation); // recharger l'état
           this.fermerModale();
         },

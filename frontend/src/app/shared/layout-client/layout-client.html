@@ -1,25 +1,58 @@
-<div class="layout">
-  <nav class="topnav">
-    <div class="nav-inner">
-      <div class="logo"><span class="dot"></span>Liberté&nbsp;Center&nbsp; Hub</div>
+<header class="barre sans-impression">
+  <div class="barre-interieur carte-verre">
+    <a routerLink="/app/espaces" class="marque" aria-label="Liberté Center, accueil"><app-logo /></a>
 
-      <div class="nav-links">
-        <a routerLink="/app/espaces" routerLinkActive="actif">Espaces</a>
-        <a routerLink="/app/mes-reservations" routerLinkActive="actif">Mes réservations</a>
-        <a routerLink="/app/fidelite" routerLinkActive="actif">Fidélité</a>
-      </div>
-      <app-date-jour></app-date-jour>
-      <div class="nav-user">
-        <div class="user-chip">
-          <span class="ava">{{ auth.utilisateur()?.prenom?.charAt(0) }}</span>
-          <span class="uname">{{ auth.utilisateur()?.prenom }}</span>
-        </div>
-        <button class="btn-out" (click)="deconnexion()">Déconnexion</button>
+    <nav class="liens" aria-label="Navigation principale">
+      @for (l of liens; track l.chemin) {
+        <a [routerLink]="l.chemin" routerLinkActive="actif" class="lien">
+          <app-icone [nom]="l.icone" [taille]="18" />
+          <span>{{ l.libelle }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="outils">
+      <button type="button" class="btn btn-fantome btn-icone" (click)="theme.basculer()" aria-label="Changer de thème">
+        <app-icone [nom]="theme.theme() === 'nuit' ? 'soleil' : 'lune'" />
+      </button>
+      <div class="compte">
+        <button
+          type="button"
+          class="compte-bouton"
+          (click)="menuOuvert.set(!menuOuvert())"
+          [attr.aria-expanded]="menuOuvert()"
+          aria-haspopup="menu"
+        >
+          <span class="avatar">{{ auth.utilisateur()?.prenom?.charAt(0) }}</span>
+          <span class="compte-nom">{{ auth.utilisateur()?.prenom }}</span>
+          <app-icone nom="chevron-bas" [taille]="16" />
+        </button>
+        @if (menuOuvert()) {
+          <div class="menu-compte carte" role="menu">
+            <div class="menu-compte-infos">
+              <b>{{ auth.utilisateur()?.prenom }} {{ auth.utilisateur()?.nom }}</b>
+              <small class="texte-faible">{{ auth.utilisateur()?.email }}</small>
+            </div>
+            <button type="button" class="btn btn-fantome btn-bloc" role="menuitem" (click)="deconnexion()">
+              <app-icone nom="deconnexion" [taille]="18" /> Se déconnecter
+            </button>
+          </div>
+        }
       </div>
     </div>
-  </nav>
+  </div>
+</header>
 
-  <main class="content">
-    <router-outlet></router-outlet>
-  </main>
-</div>
+<main class="contenu">
+  <router-outlet />
+</main>
+
+<!-- Navigation basse sur mobile -->
+<nav class="onglets sans-impression carte-verre" aria-label="Navigation mobile">
+  @for (l of liens; track l.chemin) {
+    <a [routerLink]="l.chemin" routerLinkActive="actif" class="onglet">
+      <app-icone [nom]="l.icone" [taille]="22" />
+      <span>{{ l.libelle }}</span>
+    </a>
+  }
+</nav>

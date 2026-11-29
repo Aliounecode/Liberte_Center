@@ -8,29 +8,33 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.configuration import configuration
-from app.base_de_donnees import pool
-from app.routes import statistiques
-from app.routes import fidelite
+from sqlalchemy import text
+
+from app.base_de_donnees import moteur
+from app.routes import (
+    auth, espaces, reservations, paiements, produits, commandes,
+    utilisateurs, logs, dashboard, statistiques, fidelite, evenements, demandes_evenements,
+)
 
 
 @asynccontextmanager
 async def cycle_de_vie(app: FastAPI):
-    """Ouvre le pool de connexions au démarrage, le ferme à l'arrêt."""
+    """Vérifie la connexion à la base au démarrage, libère le pool à l'arrêt."""
     try:
-        pool.open()
-        pool.wait(timeout=10)  # vérifie qu'au moins une connexion est établie
+        with moteur.connect() as connexion:
+            connexion.execute(text("SELECT 1"))
         print("✅ Base de données connectée")
     except Exception as e:
         print(f"❌ Impossible de se connecter à la base de données : {e}")
         print("   Vérifie que PostgreSQL tourne et que DATABASE_URL est correct dans .env")
     yield
-    pool.close()
+    moteur.dispose()
 
 
 app = FastAPI(
     title="Liberté Center API",
     description="API du système d'information de l'espace de coworking Liberté Center",
-    version="1.0.0",
+    version="2.0.0",
     lifespan=cycle_de_vie,
 )
 
@@ -50,7 +54,7 @@ def racine():
     """Point d'entrée de l'API."""
     return {
         "application": "Liberté Center API",
-        "version": "1.0.0",
+        "version": "2.0.0",
         "statut": "en ligne",
     }
 
@@ -62,17 +66,14 @@ def verifier_sante():
     Utile pour le monitoring et les tests de déploiement.
     """
     try:
-        with pool.connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT 1 AS resultat")
-                cur.fetchone()
+        with moteur.connect() as connexion:
+            connexion.execute(text("SELECT 1"))
         return {"statut": "ok", "base_de_donnees": "connectée"}
     except Exception as e:
         return {"statut": "erreur", "base_de_donnees": "indisponible", "detail": str(e)}
 
 
 # --- Enregistrement des routers ---
-from app.routes import auth, espaces, reservations, paiements, produits, commandes, utilisateurs, logs , dashboard
 app.include_router(auth.router)
 app.include_router(espaces.router)
 app.include_router(reservations.router)
@@ -84,3 +85,5 @@ app.include_router(logs.router)
 app.include_router(dashboard.router)
 app.include_router(statistiques.router)
 app.include_router(fidelite.router)
+app.include_router(evenements.router)
+app.include_router(demandes_evenements.router)

@@ -1,0 +1,5 @@
+:host { display: block; }
+.ep-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.4rem; }
+.ep-grille-passes { margin-top: 1.2rem; }
+.ep-sq { height: 24rem; border-radius: var(--r-l); }
+.ep-termines { margin-top: 2rem; }

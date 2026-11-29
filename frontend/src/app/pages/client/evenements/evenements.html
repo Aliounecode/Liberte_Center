@@ -1,0 +1,127 @@
+<header class="page-entete">
+  <h1 class="titre-l">Événements</h1>
+  <p class="texte-doux">Participez aux rencontres de Liberté Center ou organisez le vôtre dans nos locaux.</p>
+</header>
+
+<div class="ev-onglets">
+  <div class="segments" role="tablist">
+    <button type="button" role="tab" [class.actif]="onglet() === 'programme'" [attr.aria-selected]="onglet() === 'programme'" (click)="onglet.set('programme')">Au programme</button>
+    <button type="button" role="tab" [class.actif]="onglet() === 'demande'" [attr.aria-selected]="onglet() === 'demande'" (click)="onglet.set('demande')">Organiser mon événement</button>
+  </div>
+</div>
+
+@if (onglet() === 'programme') {
+  <app-evenements-publics />
+} @else {
+  <div class="ev-demande">
+    <form class="carte ev-form pile" (ngSubmit)="envoyer()">
+      <div>
+        <h2 class="titre-m">Parlez-nous de votre projet</h2>
+        <p class="texte-doux ev-intro">
+          Atelier créatif, soirée privée, expérience VR, grand ou petit : décrivez-le ici. La direction vérifie la disponibilité
+          des espaces à la date voulue, puis revient vers vous avec une réponse et un tarif.
+        </p>
+      </div>
+
+      <div class="champ">
+        <label for="d-titre">Nom de l'événement</label>
+        <input id="d-titre" name="titre" [(ngModel)]="f.titre" placeholder="Atelier de peinture pour l'équipe" />
+      </div>
+
+      <fieldset class="ev-types">
+        <legend>Type d'événement</legend>
+        <div class="rangee">
+          @for (t of types; track t.valeur) {
+            <button type="button" class="puce" [class.actif]="f.type === t.valeur" [attr.aria-pressed]="f.type === t.valeur" (click)="f.type = t.valeur">{{ t.libelle }}</button>
+          }
+        </div>
+      </fieldset>
+
+      <div class="champ">
+        <label for="d-desc">Description</label>
+        <textarea id="d-desc" name="description" rows="4" [(ngModel)]="f.description" placeholder="Objectif, déroulé, ambiance souhaitée…"></textarea>
+      </div>
+
+      <div class="rangee-champs">
+        <div class="champ">
+          <label for="d-date">Date souhaitée</label>
+          <input id="d-date" name="date" type="date" [min]="aujourdhui" [(ngModel)]="f.date_souhaitee" />
+        </div>
+        <div class="champ">
+          <label for="d-alt">Date de repli (facultatif)</label>
+          <input id="d-alt" name="alt" type="date" [min]="aujourdhui" [(ngModel)]="f.date_alternative" />
+        </div>
+      </div>
+      <div class="rangee-champs">
+        <div class="champ">
+          <label for="d-hd">Début</label>
+          <input id="d-hd" name="hd" type="time" [(ngModel)]="f.heure_debut" />
+        </div>
+        <div class="champ">
+          <label for="d-hf">Fin</label>
+          <input id="d-hf" name="hf" type="time" [(ngModel)]="f.heure_fin" />
+        </div>
+      </div>
+      <div class="rangee-champs">
+        <div class="champ">
+          <label for="d-inv">Nombre d'invités</label>
+          <input id="d-inv" name="inv" type="number" min="1" [(ngModel)]="f.nb_invites" />
+        </div>
+        <div class="champ">
+          <label for="d-bud">Budget en F (facultatif)</label>
+          <input id="d-bud" name="bud" type="number" min="0" step="5000" [(ngModel)]="f.budget" />
+        </div>
+      </div>
+      <div class="champ">
+        <label for="d-bes">Besoins particuliers (facultatif)</label>
+        <textarea id="d-bes" name="besoins" rows="2" [(ngModel)]="f.besoins" placeholder="Sono, traiteur, casques VR, décoration…"></textarea>
+      </div>
+      <div class="champ">
+        <label for="d-tel">Téléphone pour vous joindre</label>
+        <input id="d-tel" name="tel" type="tel" autocomplete="tel" [(ngModel)]="f.telephone" placeholder="77 123 45 67" />
+      </div>
+
+      @if (erreur()) { <div class="alerte" role="alert">{{ erreur() }}</div> }
+      <button class="btn btn-primaire btn-lg" type="submit" [disabled]="envoi()">{{ envoi() ? 'Envoi…' : 'Envoyer ma demande' }}</button>
+    </form>
+
+    <section class="ev-suivi">
+      <h2 class="titre-m">Mes demandes</h2>
+      @if (chargement()) {
+        <div class="squelette ev-sq"></div>
+      } @else if (demandes().length === 0) {
+        <div class="etat-vide">
+          <app-icone nom="liste" [taille]="36" />
+          <h3 class="titre-s">Aucune demande pour l'instant</h3>
+          <p class="texte-doux">Vos demandes et les réponses de la direction apparaîtront ici.</p>
+        </div>
+      } @else {
+        <div class="pile">
+          @for (d of demandes(); track d.id_demande) {
+            <article class="carte ev-demande-carte">
+              <div class="rangee ev-demande-tete">
+                <h3 class="titre-s">{{ d.titre }}</h3>
+                <span class="badge" [attr.data-ton]="tonStatut(d.statut)">{{ libelleStatut(d.statut) }}</span>
+              </div>
+              <p class="texte-doux ev-meta">
+                {{ libelleType(d.type) }} · {{ d.date_souhaitee | date: 'd MMMM yyyy' }} · {{ d.nb_invites }} invité{{ d.nb_invites > 1 ? 's' : '' }}
+              </p>
+              @if (d.statut === 'acceptee') {
+                <div class="alerte alerte-succes">
+                  <b>Acceptée.</b>
+                  @if (d.montant_propose !== null) { Tarif proposé : {{ d.montant_propose | number }} F. }
+                  @if (d.reponse_direction) { {{ d.reponse_direction }} }
+                </div>
+              } @else if (d.statut === 'refusee') {
+                <div class="alerte"><b>Refusée.</b> {{ d.reponse_direction }}</div>
+              } @else if (d.statut === 'en_attente') {
+                <p class="texte-doux ev-meta">La direction étudie la disponibilité et reviendra vers vous.</p>
+                <button type="button" class="btn btn-sm btn-fantome" (click)="annuler(d)">Annuler la demande</button>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+  </div>
+}

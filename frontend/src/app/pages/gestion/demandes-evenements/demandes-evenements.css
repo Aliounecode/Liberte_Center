@@ -1,0 +1,61 @@
+.demande {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 1.25rem;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+.demande .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  color: var(--encre-douce);
+  font-size: 0.9rem;
+}
+.demande .meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+@media (max-width: 640px) {
+  .demande {
+    grid-template-columns: 1fr;
+  }
+}
+.faits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.85rem 1.25rem;
+}
+.faits dt {
+  font-size: 0.78rem;
+  color: var(--encre-faible);
+}
+.faits dd {
+  margin: 0.1rem 0 0;
+  font-weight: 650;
+}
+.bloc {
+  padding: 1rem 1.1rem;
+  background: var(--surface-2);
+  border-radius: var(--r-m);
+}
+.bloc h3 {
+  margin: 0 0 0.5rem;
+}
+.espaces-dispo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.aide {
+  font-size: 0.82rem;
+  color: var(--encre-faible);
+}
+textarea.saisie-longue {
+  min-height: 5.5rem;
+  resize: vertical;
+}
