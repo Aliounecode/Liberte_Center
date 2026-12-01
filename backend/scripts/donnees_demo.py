@@ -6,7 +6,7 @@ Usage (depuis backend/, venv activé, base migrée) :
 Comptes créés (mot de passe : demo1234) :
     admin@demo.sn · gestion@demo.sn · vendeur@demo.sn · client@demo.sn
 """
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 
 from sqlalchemy import select
 
@@ -69,7 +69,9 @@ def main() -> None:
             debut = aujourdhui + timedelta(days=decalage)
             r = Reservation(id_client=client.id_utilisateur, id_gestionnaire=gest.id_utilisateur if statut != "en_attente" else None,
                             date_debut=debut, date_fin=debut + timedelta(days=1), type_location="journee", statut=statut,
-                            montant_total=float(e.prix_jour) * 2, espaces=[e])
+                            heure_debut=time(9, 0), heure_fin=time(18, 0),
+                            montant_ht=float(e.prix_jour) * 2, montant_tva=round(float(e.prix_jour) * 2 * 0.18),
+                            montant_total=float(e.prix_jour) * 2 + round(float(e.prix_jour) * 2 * 0.18), espaces=[e])
             s.add(r)
             s.flush()
             if payer:

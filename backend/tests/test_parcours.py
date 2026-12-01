@@ -56,12 +56,16 @@ def test_parcours_coworking(en_tetes):
     assert client.post("/espaces", headers=h_client, json={"nom": "X", "type": "y", "capacite": 1, "prix_jour": 1}).status_code == 403
     assert client.post(f"/espaces/{id_espace}/photo", headers=g, files={"fichier": ("a.png", b"x", "image/png")}).status_code == 503  # Cloudinary non configuré
 
-    # réservation client : 2 jours -> 40 000, acompte 24 000
+    assert r.json()["prix_jour_ttc"] == 23600 and r.json()["prix_demi_journee_ttc"] == 14160  # TVA 18 %
+
+    # réservation client : 2 jours -> 40 000 HT + 7 200 TVA = 47 200 TTC, acompte 60 % = 28 320
     corps = {"date_debut": "2030-01-10", "date_fin": "2030-01-11", "type_location": "journee", "ids_espaces": [id_espace]}
     r = client.post("/reservations", headers=h_client, json=corps)
     assert r.status_code == 201, r.text
     resa = r.json()
-    assert resa["montant_total"] == 40000 and resa["montant_acompte"] == 24000
+    assert (resa["montant_ht"], resa["montant_tva"], resa["montant_total"]) == (40000, 7200, 47200)
+    assert resa["montant_acompte"] == 28320
+    assert (resa["heure_debut"], resa["heure_fin"], resa["creneau"]) == ("09:00:00", "18:00:00", None)
     assert resa["espaces"][0]["id_espace"] == id_espace
     # conflit
     assert client.post("/reservations", headers=h_client, json=corps).status_code == 409
@@ -70,19 +74,35 @@ def test_parcours_coworking(en_tetes):
 
     # paiement solde interdit avant validation, acompte OK
     id_r = resa["id_reservation"]
-    assert client.post("/paiements", headers=g, json={"id_reservation": id_r, "montant": 40000, "mode_paiement": "wave", "type_paiement": "solde"}).status_code == 409
-    assert client.post("/paiements", headers=g, json={"id_reservation": id_r, "montant": 24000, "mode_paiement": "wave", "type_paiement": "acompte"}).status_code == 201
+    assert client.post("/paiements", headers=g, json={"id_reservation": id_r, "montant": 47200, "mode_paiement": "wave", "type_paiement": "solde"}).status_code == 409
+    assert client.post("/paiements", headers=g, json={"id_reservation": id_r, "montant": 28320, "mode_paiement": "wave", "type_paiement": "acompte"}).status_code == 201
     assert client.put(f"/reservations/{id_r}/valider", headers=g).json()["statut"] == "validee"
-    # dépassement refusé puis solde -> points de fidélité (40 pts)
+    # dépassement refusé puis solde -> points de fidélité (47 pts)
     assert client.post("/paiements", headers=g, json={"id_reservation": id_r, "montant": 99999, "mode_paiement": "wave", "type_paiement": "solde"}).status_code == 409
-    assert client.post("/paiements", headers=g, json={"id_reservation": id_r, "montant": 16000, "mode_paiement": "especes", "type_paiement": "solde"}).status_code == 201
+    assert client.post("/paiements", headers=g, json={"id_reservation": id_r, "montant": 18880, "mode_paiement": "especes", "type_paiement": "solde"}).status_code == 201
     etat = client.get(f"/paiements/reservation/{id_r}", headers=h_client).json()
     assert etat["est_solde"] and etat["montant_restant"] == 0 and len(etat["paiements"]) == 2
     pts = client.get("/fidelite/mes-points", headers=h_client).json()
-    assert pts["points"] == 40 and pts["niveau"]["cle"] == "membre"
+    assert pts["points"] == 47 and pts["niveau"]["cle"] == "membre"
+
+    # créneaux : matin 09-13 et après-midi 14-18 cohabitent, la journée entière chevauche les deux
+    demi = {"date_debut": "2030-02-01", "date_fin": "2030-02-01", "type_location": "demi_journee", "ids_espaces": [id_espace]}
+    assert client.post("/reservations", headers=h_client, json=demi).status_code == 422  # créneau manquant
+    matin = client.post("/reservations", headers=h_client, json={**demi, "creneau": "matin"})
+    assert matin.status_code == 201, matin.text
+    assert (matin.json()["heure_debut"], matin.json()["heure_fin"]) == ("09:00:00", "13:00:00")
+    assert (matin.json()["montant_ht"], matin.json()["montant_tva"], matin.json()["montant_total"]) == (12000, 2160, 14160)
+    assert client.post("/reservations", headers=h_client, json={**demi, "creneau": "matin"}).status_code == 409
+    aprem = client.post("/reservations", headers=h_client, json={**demi, "creneau": "apres_midi"})
+    assert aprem.status_code == 201 and aprem.json()["heure_debut"] == "14:00:00"
+    entiere = {**demi, "type_location": "journee"}
+    assert client.post("/reservations", headers=h_client, json=entiere).status_code == 409
+    devis = client.get("/reservations/devis", params={"ids_espaces": id_espace, "type_location": "journee",
+                       "date_debut": "2030-03-01", "date_fin": "2030-03-01"}).json()
+    assert (devis["montant_ht"], devis["montant_tva"], devis["montant_ttc"]) == (20000, 3600, 23600)
 
     # liste côté client + suppression espace protégée
-    assert len(client.get("/reservations", headers=h_client).json()) == 1
+    assert len(client.get("/reservations", headers=h_client).json()) == 3
     assert client.delete(f"/espaces/{id_espace}", headers=g).status_code == 409
     assert client.get("/dashboard/statistiques", headers=g).status_code == 200
     assert client.get("/statistiques/espaces", headers=g).status_code == 200

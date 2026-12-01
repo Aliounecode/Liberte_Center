@@ -1,9 +1,9 @@
 """Modèles Reservation et table d'association reservations_espaces."""
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Optional
 
 from sqlalchemy import (
-    CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Table, Text, func,
+    CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Table, Text, Time, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -25,6 +25,7 @@ class Reservation(Base):
     __table_args__ = (
         CheckConstraint("date_fin >= date_debut", name="ck_reservations_dates"),
         CheckConstraint("type_location IN ('demi_journee','journee','mois')", name="ck_reservations_type"),
+        CheckConstraint("creneau IS NULL OR creneau IN ('matin','apres_midi')", name="ck_reservations_creneau"),
         CheckConstraint(
             "statut IN ('en_attente','validee','annulee','terminee')", name="ck_reservations_statut"
         ),
@@ -42,7 +43,14 @@ class Reservation(Base):
     date_debut: Mapped[date] = mapped_column(Date)
     date_fin: Mapped[date] = mapped_column(Date)
     type_location: Mapped[str] = mapped_column(String(20))
+    # Demi-journée : 'matin' (09h-13h) ou 'apres_midi' (14h-18h). NULL pour journée / mois.
+    creneau: Mapped[Optional[str]] = mapped_column(String(20))
+    heure_debut: Mapped[time] = mapped_column(Time)
+    heure_fin: Mapped[time] = mapped_column(Time)
     statut: Mapped[str] = mapped_column(String(20), default="en_attente", server_default="en_attente", index=True)
+    # Montants en FCFA : HT + TVA (18 %) = TTC. `montant_total` est le TTC, c'est le montant réellement dû.
+    montant_ht: Mapped[float] = mapped_column(Numeric(12, 2), default=0, server_default="0")
+    montant_tva: Mapped[float] = mapped_column(Numeric(12, 2), default=0, server_default="0")
     montant_total: Mapped[float] = mapped_column(Numeric(12, 2), default=0, server_default="0")
     date_creation: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     date_validation: Mapped[Optional[datetime]] = mapped_column(DateTime)

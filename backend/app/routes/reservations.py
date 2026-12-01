@@ -3,13 +3,14 @@ Routes de gestion des réservations d'espaces.
 
 Logique métier :
 - Le client crée une réservation (statut 'en_attente').
-- Le montant est calculé automatiquement : prix × durée × nombre d'espaces.
-- L'acompte représente 60 % du montant total.
+- Créneaux : journée entière 09h-18h, matin 09h-13h, après-midi 14h-18h.
+- Le montant est calculé automatiquement : prix HT × durée × nombre d'espaces, puis TVA 18 % → TTC.
+- L'acompte représente 60 % du montant TTC.
 - Le gestionnaire valide ('validee') ou annule ('annulee') la réservation.
 - Avant validation, on vérifie qu'aucun espace n'est déjà réservé sur la période.
 """
-from datetime import date, datetime
-from typing import Optional
+from datetime import date, datetime, time
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -21,11 +22,13 @@ from app.modeles.reservation import Reservation, reservations_espaces
 from app.modeles.utilisateur import Utilisateur
 from app.schemas.reservation import (
     ReservationComptoir,
+    Devis,
     ReservationCreation,
     ReservationDecision,
     ReservationReponse,
 )
 from app.securite import exiger_roles, utilisateur_courant
+from app.tarification import TAUX_TVA, calculer_ttc, horaires
 
 router = APIRouter(prefix="/reservations", tags=["Réservations"])
 
@@ -56,7 +59,12 @@ def _vers_reponse(r: Reservation) -> dict:
         "date_debut": r.date_debut,
         "date_fin": r.date_fin,
         "type_location": r.type_location,
+        "creneau": r.creneau,
+        "heure_debut": r.heure_debut,
+        "heure_fin": r.heure_fin,
         "statut": r.statut,
+        "montant_ht": float(r.montant_ht),
+        "montant_tva": float(r.montant_tva),
         "montant_total": float(r.montant_total),
         "montant_acompte": round(float(r.montant_total) * TAUX_ACOMPTE, 2),
         "date_creation": r.date_creation,
@@ -121,6 +129,7 @@ def _charger_espaces_verifies(session: Session, ids_espaces: list[int], type_loc
 
 
 def _calculer_montant(espaces: list[Espace], type_location: str, date_debut: date, date_fin: date) -> float:
+    """Montant HT (les prix des espaces sont hors taxes)."""
     duree = _calculer_duree(date_debut, date_fin, type_location)
     colonne = {"demi_journee": "prix_demi_journee", "journee": "prix_jour", "mois": "prix_mois"}[type_location]
     return sum(float(getattr(e, colonne)) for e in espaces) * duree
@@ -131,12 +140,15 @@ def _noms_espaces_en_conflit(
     ids_espaces: list[int],
     date_debut: date,
     date_fin: date,
+    heure_debut: time,
+    heure_fin: time,
     statuts: tuple[str, ...],
     exclure_reservation: Optional[int] = None,
 ) -> list[str]:
     """
-    Noms des espaces déjà pris sur une période qui chevauche [date_debut, date_fin].
-    Deux périodes se chevauchent si : debut_A <= fin_B ET debut_B <= fin_A.
+    Noms des espaces déjà pris sur une période ET un horaire qui chevauchent la demande.
+    Deux intervalles se chevauchent si : debut_A <= fin_B ET debut_B <= fin_A (dates),
+    et de même pour les heures (matin 09-13 et après-midi 14-18 ne se chevauchent pas).
     """
     requete = (
         select(Espace.nom)
@@ -147,12 +159,26 @@ def _noms_espaces_en_conflit(
             Reservation.statut.in_(statuts),
             Reservation.date_debut <= date_fin,
             Reservation.date_fin >= date_debut,
+            Reservation.heure_debut < heure_fin,
+            Reservation.heure_fin > heure_debut,
         )
         .distinct()
     )
     if exclure_reservation is not None:
         requete = requete.where(Reservation.id_reservation != exclure_reservation)
     return list(session.scalars(requete).all())
+
+
+def _champs_location(espaces: list[Espace], donnees) -> dict:
+    """Créneau, horaires et montants (HT, TVA, TTC) d'une réservation, calculés côté serveur."""
+    creneau = donnees.creneau if donnees.type_location == "demi_journee" else None
+    heure_debut, heure_fin = horaires(donnees.type_location, creneau)
+    ht, tva, ttc = calculer_ttc(_calculer_montant(espaces, donnees.type_location, donnees.date_debut, donnees.date_fin))
+    return {
+        "type_location": donnees.type_location, "creneau": creneau,
+        "heure_debut": heure_debut, "heure_fin": heure_fin,
+        "montant_ht": ht, "montant_tva": tva, "montant_total": ttc,
+    }
 
 
 def _lever_si_conflit(noms: list[str], message: str) -> None:
@@ -175,21 +201,22 @@ def creer_reservation(
     """
     espaces = _charger_espaces_verifies(session, donnees.ids_espaces, donnees.type_location)
 
+    champs = _champs_location(espaces, donnees)
     _lever_si_conflit(
         _noms_espaces_en_conflit(
-            session, donnees.ids_espaces, donnees.date_debut, donnees.date_fin, ("en_attente", "validee")
+            session, donnees.ids_espaces, donnees.date_debut, donnees.date_fin,
+            champs["heure_debut"], champs["heure_fin"], ("en_attente", "validee"),
         ),
-        "Espace(s) déjà réservé(s) sur cette période",
+        "Espace(s) déjà réservé(s) sur ce créneau",
     )
 
     reservation = Reservation(
         id_client=utilisateur.id_utilisateur,
         date_debut=donnees.date_debut,
         date_fin=donnees.date_fin,
-        type_location=donnees.type_location,
         statut="en_attente",
-        montant_total=_calculer_montant(espaces, donnees.type_location, donnees.date_debut, donnees.date_fin),
         espaces=espaces,
+        **champs,
     )
     session.add(reservation)
     session.commit()
@@ -218,9 +245,13 @@ def creer_reservation_comptoir(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client introuvable")
 
     # Au comptoir, on ne bloque que sur les réservations déjà validées
+    champs = _champs_location(espaces, donnees)
     _lever_si_conflit(
-        _noms_espaces_en_conflit(session, donnees.ids_espaces, donnees.date_debut, donnees.date_fin, ("validee",)),
-        "Espace(s) déjà réservé(s) sur cette période",
+        _noms_espaces_en_conflit(
+            session, donnees.ids_espaces, donnees.date_debut, donnees.date_fin,
+            champs["heure_debut"], champs["heure_fin"], ("validee",),
+        ),
+        "Espace(s) déjà réservé(s) sur ce créneau",
     )
 
     reservation = Reservation(
@@ -230,11 +261,10 @@ def creer_reservation_comptoir(
         id_gestionnaire=gestionnaire.id_utilisateur,
         date_debut=donnees.date_debut,
         date_fin=donnees.date_fin,
-        type_location=donnees.type_location,
         statut="validee",
-        montant_total=_calculer_montant(espaces, donnees.type_location, donnees.date_debut, donnees.date_fin),
         date_validation=datetime.now(),
         espaces=espaces,
+        **champs,
     )
     session.add(reservation)
     session.commit()
@@ -244,6 +274,38 @@ def creer_reservation_comptoir(
 # =====================================================================
 # Lecture
 # =====================================================================
+@router.get("/devis", response_model=Devis)
+def calculer_devis(
+    ids_espaces: list[int] = Query(..., min_length=1),
+    type_location: Literal["demi_journee", "journee", "mois"] = Query(...),
+    date_debut: date = Query(...),
+    date_fin: date = Query(...),
+    creneau: Optional[Literal["matin", "apres_midi"]] = Query(None),
+    session: Session = Depends(obtenir_session),
+):
+    """Prix HT, TVA (18 %) et TTC d'une location, sans rien enregistrer (aperçu avant de réserver)."""
+    if date_fin < date_debut:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "La date de fin doit être après la date de début")
+    if type_location == "demi_journee" and creneau is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Précisez le créneau : matin ou apres_midi")
+    espaces = list(session.scalars(select(Espace).where(Espace.id_espace.in_(ids_espaces))).all())
+    if len(espaces) != len(set(ids_espaces)):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Un ou plusieurs espaces demandés sont introuvables")
+    colonne = {"demi_journee": "prix_demi_journee", "journee": "prix_jour", "mois": "prix_mois"}[type_location]
+    if any(getattr(e, colonne) is None for e in espaces):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Ce type de location n'est pas proposé pour tous les espaces")
+
+    creneau = creneau if type_location == "demi_journee" else None
+    h_debut, h_fin = horaires(type_location, creneau)
+    ht, tva, ttc = calculer_ttc(_calculer_montant(espaces, type_location, date_debut, date_fin))
+    return Devis(
+        type_location=type_location, creneau=creneau, heure_debut=h_debut, heure_fin=h_fin,
+        nb_unites=_calculer_duree(date_debut, date_fin, type_location),
+        montant_ht=ht, taux_tva=float(TAUX_TVA), montant_tva=tva, montant_ttc=ttc,
+        montant_acompte=round(ttc * TAUX_ACOMPTE, 2),
+    )
+
+
 @router.get("", response_model=list[ReservationReponse])
 def lister_reservations(
     statut: Optional[str] = Query(None, description="Filtrer par statut"),
@@ -307,7 +369,8 @@ def valider_reservation(
     session.scalars(select(Espace).where(Espace.id_espace.in_(ids_espaces)).with_for_update()).all()
     _lever_si_conflit(
         _noms_espaces_en_conflit(
-            session, ids_espaces, reservation.date_debut, reservation.date_fin, ("validee",),
+            session, ids_espaces, reservation.date_debut, reservation.date_fin,
+            reservation.heure_debut, reservation.heure_fin, ("validee",),
             exclure_reservation=id_reservation,
         ),
         "Impossible de valider : espace(s) déjà réservé(s)",

@@ -4,7 +4,9 @@ Schémas Pydantic pour les espaces de coworking.
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, computed_field
+
+from app.tarification import prix_ttc, TAUX_TVA
 
 
 # --- Entrée : création d'un espace ---
@@ -51,3 +53,24 @@ class EspaceReponse(BaseModel):
     disponible: bool
     photo_url: Optional[str] = None
     date_creation: Optional[datetime] = None
+
+    # Les prix ci-dessus sont HORS TAXES ; le TTC (TVA 18 %) est calculé.
+    @computed_field
+    @property
+    def prix_jour_ttc(self) -> float:
+        return prix_ttc(self.prix_jour)
+
+    @computed_field
+    @property
+    def prix_demi_journee_ttc(self) -> Optional[float]:
+        return prix_ttc(self.prix_demi_journee)
+
+    @computed_field
+    @property
+    def prix_mois_ttc(self) -> Optional[float]:
+        return prix_ttc(self.prix_mois)
+
+    @computed_field
+    @property
+    def taux_tva(self) -> float:
+        return float(TAUX_TVA)

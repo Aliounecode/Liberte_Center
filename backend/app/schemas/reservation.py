@@ -1,7 +1,7 @@
 """
 Schémas Pydantic pour les réservations d'espaces de coworking.
 """
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Optional, Literal
 
 from pydantic import BaseModel, Field, ConfigDict, model_validator
@@ -12,7 +12,18 @@ class ReservationCreation(BaseModel):
     date_debut: date
     date_fin: date
     type_location: Literal["demi_journee", "journee", "mois"]
+    creneau: Optional[Literal["matin", "apres_midi"]] = Field(
+        None, description="Obligatoire pour une demi-journée : matin 09h-13h ou après-midi 14h-18h"
+    )
     ids_espaces: list[int] = Field(..., min_length=1, description="Liste des espaces à réserver")
+
+    @model_validator(mode="after")
+    def verifier_creneau(self):
+        if self.type_location == "demi_journee" and self.creneau is None:
+            raise ValueError("Précisez le créneau : « matin » (09h–13h) ou « apres_midi » (14h–18h)")
+        if self.type_location != "demi_journee":
+            self.creneau = None
+        return self
 
     @model_validator(mode="after")
     def verifier_dates(self):
@@ -32,7 +43,16 @@ class ReservationComptoir(BaseModel):
     date_debut: date
     date_fin: date
     type_location: Literal["demi_journee", "journee", "mois"]
+    creneau: Optional[Literal["matin", "apres_midi"]] = None
     ids_espaces: list[int] = Field(..., min_length=1)
+
+    @model_validator(mode="after")
+    def verifier_creneau(self):
+        if self.type_location == "demi_journee" and self.creneau is None:
+            raise ValueError("Précisez le créneau : « matin » (09h–13h) ou « apres_midi » (14h–18h)")
+        if self.type_location != "demi_journee":
+            self.creneau = None
+        return self
 
     @model_validator(mode="after")
     def verifier(self):
@@ -71,10 +91,29 @@ class ReservationReponse(BaseModel):
     date_debut: date
     date_fin: date
     type_location: str
+    creneau: Optional[str] = None
+    heure_debut: Optional[time] = None
+    heure_fin: Optional[time] = None
     statut: str
-    montant_total: float
+    montant_ht: float = 0
+    montant_tva: float = 0
+    montant_total: float  # TTC
     montant_acompte: Optional[float] = None  # 60% calculé
     date_creation: Optional[datetime] = None
     date_validation: Optional[datetime] = None
     motif_annulation: Optional[str] = None
     espaces: list[EspaceResume] = []
+
+
+# --- Sortie : devis (prix HT, TVA, TTC) avant de réserver ---
+class Devis(BaseModel):
+    type_location: str
+    creneau: Optional[str]
+    heure_debut: time
+    heure_fin: time
+    nb_unites: int
+    montant_ht: float
+    taux_tva: float
+    montant_tva: float
+    montant_ttc: float
+    montant_acompte: float  # 60 % du TTC

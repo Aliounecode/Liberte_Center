@@ -126,6 +126,11 @@ def activite_jour(jour: date_type, session: Session = Depends(obtenir_session)):
                 "statut": r.statut,
                 "montant_total": float(r.montant_total),
                 "type_location": r.type_location,
+                "creneau": r.creneau,
+                "heure_debut": r.heure_debut.isoformat(),
+                "heure_fin": r.heure_fin.isoformat(),
+                "montant_ht": float(r.montant_ht),
+                "montant_tva": float(r.montant_tva),
                 "client": r.client_nom or (r.client.nom_complet if r.client else None) or f"Client #{r.id_reservation}",
                 "heure": r.date_creation.strftime("%H:%M") if r.date_creation else "",
             }
