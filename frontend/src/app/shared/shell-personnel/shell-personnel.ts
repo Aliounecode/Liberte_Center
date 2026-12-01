@@ -12,6 +12,8 @@ export interface LienNav {
   chemin: string;
   libelle: string;
   icone: string;
+  /** Pastille de comptage (ex. paiements à vérifier). */
+  compteur?: number;
 }
 export interface GroupeNav {
   titre?: string;

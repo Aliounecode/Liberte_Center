@@ -33,3 +33,6 @@
   font-size: 0.78rem;
   color: var(--encre-faible);
 }
+
+.prix-ligne small { display: block; font-size: 0.78rem; color: var(--encre-faible); }
+.aide-ttc { color: var(--encre-faible); font-size: 0.8rem; }

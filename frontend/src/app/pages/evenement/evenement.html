@@ -1,0 +1,114 @@
+<header class="ev-nav" [class.sur-clair]="introuvable()">
+  <a routerLink="/" class="ev-logo" aria-label="Liberté Center, accueil"><app-logo [compact]="true" [surSombre]="!introuvable()" /></a>
+  <a class="btn btn-secondaire btn-sm ev-retour" routerLink="/" fragment="evenements">
+    <app-icone nom="fleche-gauche" [taille]="16" /> Tous les événements
+  </a>
+</header>
+
+@if (chargement()) {
+  <section class="ev-hero ev-hero-vide" aria-busy="true">
+    <div class="ev-hero-contenu"><div class="squelette" style="height: 3rem; width: min(30rem, 80%)"></div></div>
+  </section>
+} @else if (introuvable() || !evenement()) {
+  <main class="ev-404">
+    <div class="etat-vide">
+      <app-icone nom="calendrier" [taille]="40" />
+      <h1 class="titre-m">Cet événement est introuvable</h1>
+      <p class="texte-doux">Il a peut-être été retiré ou le lien est incorrect.</p>
+      <a class="btn btn-primaire" routerLink="/" fragment="evenements">Voir les événements</a>
+    </div>
+  </main>
+} @else {
+  @let e = evenement()!;
+  <article [class.termine]="termine()">
+    <section class="ev-hero">
+      <div class="ev-fond" #fond>
+        <app-motif [graine]="e.id_evenement + 40" />
+        <app-image [url]="e.photo_url" [alt]="''" [largeur]="1920" tailles="100vw" [prioritaire]="true" />
+      </div>
+      <div class="ev-voile"></div>
+      <div class="ev-hero-contenu">
+        <div class="ev-badges">
+          <span class="badge ev-statut" [attr.data-ton]="tonStatut()" [class.pulse]="e.statut === 'en_cours'">{{ libelleStatut() }}</span>
+          <span class="ev-type">{{ libelleType() }}</span>
+        </div>
+        <h1 class="titre-xl ev-titre">{{ e.titre }}</h1>
+        <ul class="ev-meta">
+          <li>
+            <app-icone nom="calendrier" [taille]="18" />
+            <span class="maj">{{ e.date_debut | date: 'EEEE d MMMM' }}</span>
+            <span>
+              · {{ e.date_debut | date: 'HH:mm' }}–{{ e.date_fin | date: 'HH:mm' }}
+              @if (!memeJour()) { (jusqu'au {{ e.date_fin | date: 'd MMMM' }}) }
+            </span>
+          </li>
+          @if (e.lieu) {
+            <li><app-icone nom="localisation" [taille]="18" /> {{ e.lieu }}</li>
+          }
+        </ul>
+      </div>
+    </section>
+
+    <div class="ev-page">
+      <div class="ev-texte">
+        <h2 class="titre-m">À propos</h2>
+        @if (e.description) {
+          <p class="ev-description">{{ e.description }}</p>
+        } @else {
+          <p class="texte-doux">Les détails de cet événement seront bientôt publiés.</p>
+        }
+
+        @if (e.modalites) {
+          <aside class="ev-modalites">
+            <h3 class="titre-s"><app-icone nom="info" [taille]="18" /> Modalités de participation</h3>
+            <p class="ev-description">{{ e.modalites }}</p>
+          </aside>
+        }
+      </div>
+
+      <aside class="ev-carte" aria-label="Inscription">
+        <p class="ev-prix">{{ e.prix > 0 ? (e.prix | number) + ' F' : 'Gratuit' }}</p>
+        @if (e.places_max !== null) {
+          <div class="ev-places">
+            <div class="progression" role="progressbar" [attr.aria-valuenow]="remplissage()" aria-valuemin="0" aria-valuemax="100">
+              <span [style.width.%]="remplissage()"></span>
+            </div>
+            <small class="texte-doux">
+              @if (termine()) { {{ e.places_prises }} participant{{ e.places_prises > 1 ? 's' : '' }} }
+              @else if (complet()) { Complet }
+              @else { {{ e.places_restantes }} place{{ e.places_restantes! > 1 ? 's' : '' }} restante{{ e.places_restantes! > 1 ? 's' : '' }} sur {{ e.places_max }} }
+            </small>
+          </div>
+        } @else if (!termine()) {
+          <small class="texte-doux">Places illimitées</small>
+        }
+
+        @if (termine()) {
+          <p class="alerte">Cet événement est terminé.</p>
+        } @else if (!e.inscription_ouverte) {
+          <p class="alerte alerte-attente">Les inscriptions sont fermées.</p>
+        } @else if (complet()) {
+          <p class="alerte alerte-attente">Cet événement est complet.</p>
+        } @else {
+          <button type="button" class="btn btn-primaire btn-lg btn-bloc" (click)="inscription.set(true)">Participer</button>
+        }
+        <button type="button" class="btn btn-fantome btn-sm btn-bloc" (click)="copierLien()">
+          <app-icone nom="lien-externe" [taille]="16" /> Copier le lien
+        </button>
+      </aside>
+    </div>
+
+    @if (inscriptionPossible()) {
+      <div class="ev-barre">
+        <div><b>{{ e.prix > 0 ? (e.prix | number) + ' F' : 'Gratuit' }}</b>
+          @if (e.places_restantes !== null) { <small>{{ e.places_restantes }} place{{ e.places_restantes > 1 ? 's' : '' }}</small> }
+        </div>
+        <button type="button" class="btn btn-primaire" (click)="inscription.set(true)">Participer</button>
+      </div>
+    }
+  </article>
+
+  @if (inscription()) {
+    <app-modale-inscription [evenement]="e" (fermer)="inscription.set(false)" (inscrit)="recharger()" />
+  }
+}

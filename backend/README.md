@@ -44,6 +44,9 @@ Documentation interactive : http://localhost:8000/docs
 - `DELETE` sur les mêmes URLs : retire la photo (et la supprime de Cloudinary).
 - L'image est optimisée par Cloudinary (`f_auto`, `q_auto`, 1600 px max) ; l'URL et le `public_id` sont stockés en base.
 
+## Workflow de réservation et paiement
+`en_attente` → (gestionnaire valide) `validee` → (client déclare un paiement Wave / Orange Money avec l'identifiant de transaction) paiement `en_verification` → (gestionnaire vérifie sur son relevé) `confirme` → acompte de 60 % du TTC atteint : réservation `confirmee`. Numéros du gérant : variables `NUMERO_WAVE`, `NUMERO_ORANGE_MONEY`. Voir `../DEPLOIEMENT.md` pour la mise en ligne.
+
 ## Tests
 ```bash
 pip install -r requirements-dev.txt

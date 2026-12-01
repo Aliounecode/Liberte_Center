@@ -14,6 +14,11 @@ export class EvenementsService {
     return this.http.get<Evenement[]>(`${API_URL}/evenements`, { params });
   }
 
+  /** Public : détail d'un événement publié (404 sinon). */
+  obtenir(id: number): Observable<Evenement> {
+    return this.http.get<Evenement>(`${API_URL}/evenements/${id}`);
+  }
+
   /** Gestion : tous les événements, publiés ou non. */
   listerGestion(): Observable<Evenement[]> {
     return this.http.get<Evenement[]>(`${API_URL}/evenements/gestion`);

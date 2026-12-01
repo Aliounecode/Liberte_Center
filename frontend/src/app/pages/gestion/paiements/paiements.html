@@ -2,9 +2,68 @@
   <header class="page-entete">
     <div>
       <h1 class="titre-l">Paiements</h1>
-      <p>Encaissez les acomptes et soldes des réservations validées.</p>
+      <p>Vérifiez les paiements Wave et Orange Money déclarés, ou encaissez au comptoir.</p>
     </div>
   </header>
+
+  <section class="carte pile verif" aria-labelledby="titre-verif">
+    <div class="rangee rangee-espacee">
+      <h2 class="titre-m" id="titre-verif">
+        À vérifier
+        @if (nbAVerifier() > 0) { <span class="badge" data-ton="attente">{{ nbAVerifier() }}</span> }
+      </h2>
+      <div class="segments" role="tablist" aria-label="Filtrer les paiements mobiles">
+        <button type="button" role="tab" [class.actif]="filtreVerif() === 'en_verification'" [attr.aria-selected]="filtreVerif() === 'en_verification'" (click)="changerFiltreVerif('en_verification')">À vérifier</button>
+        <button type="button" role="tab" [class.actif]="filtreVerif() === 'confirme'" [attr.aria-selected]="filtreVerif() === 'confirme'" (click)="changerFiltreVerif('confirme')">Confirmés</button>
+        <button type="button" role="tab" [class.actif]="filtreVerif() === 'rejete'" [attr.aria-selected]="filtreVerif() === 'rejete'" (click)="changerFiltreVerif('rejete')">Refusés</button>
+      </div>
+    </div>
+    <p class="texte-doux">Comparez l'identifiant de transaction avec le relevé de votre compte Wave ou Orange Money avant de confirmer.</p>
+
+    @if (chargementVerif()) {
+      <div class="squelette" style="height: 6rem; border-radius: var(--r-m)"></div>
+    } @else if (aVerifier().length === 0) {
+      <div class="etat-vide">
+        <span class="etat-vide-icone"><app-icone nom="check" [taille]="26" /></span>
+        <h3>{{ filtreVerif() === 'en_verification' ? 'Aucun paiement à vérifier' : 'Rien à afficher' }}</h3>
+        <p>Les paiements déclarés par les clients apparaîtront ici.</p>
+      </div>
+    } @else {
+      <ul class="verif-liste">
+        @for (p of aVerifier(); track p.id_paiement) {
+          <li class="verif-ligne">
+            <app-logo-paiement [mode]="p.mode_paiement" [taille]="44" />
+            <div class="verif-infos">
+              <strong>{{ p.client_nom || 'Client' }} <span class="badge" [attr.data-statut]="p.statut">{{ libelleStatutPaiement(p.statut) }}</span></strong>
+              <span class="texte-doux">
+                Réservation #{{ p.id_reservation }} · {{ p.date_paiement | date: "d MMM 'à' HH:mm" }}
+                @if (p.telephone_payeur) { · <a [href]="'tel:' + p.telephone_payeur">{{ p.telephone_payeur }}</a> }
+              </span>
+              @if (p.reference) {
+                <span class="verif-ref">
+                  Transaction <code>{{ p.reference }}</code>
+                  <button type="button" class="btn btn-fantome btn-sm" (click)="copier(p.reference, 'Identifiant copié')">Copier</button>
+                </span>
+              }
+              @if (p.statut === 'rejete' && p.motif_rejet) { <span class="texte-doux">Motif : {{ p.motif_rejet }}</span> }
+            </div>
+            <div class="verif-montant">
+              <b>{{ p.montant | number }} F</b>
+              <small class="texte-doux">sur {{ p.montant_reservation_ttc | number }} F TTC</small>
+            </div>
+            @if (p.statut === 'en_verification') {
+              <div class="verif-actions">
+                <button type="button" class="btn btn-primaire btn-sm" (click)="ouvrirVerif(p, 'confirmer')"><app-icone nom="check" [taille]="16" /> Reçu — confirmer</button>
+                <button type="button" class="btn btn-danger btn-sm" (click)="ouvrirVerif(p, 'refuser')">Non reçu</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <h2 class="titre-m" style="margin-top: 2rem">Encaissements par réservation</h2>
 
   @if (erreur()) {
     <div class="alerte">{{ erreur() }}</div>
@@ -21,7 +80,7 @@
       <div class="etat-vide">
         <span class="etat-vide-icone"><app-icone nom="carte" [taille]="26" /></span>
         <h3>Rien à encaisser</h3>
-        <p>Les réservations validées apparaîtront ici pour enregistrer leurs paiements.</p>
+        <p>Les réservations validées ou confirmées apparaîtront ici pour enregistrer leurs paiements.</p>
       </div>
     } @else {
       <div class="grille-2" style="align-items: start">
@@ -37,7 +96,7 @@
                     <span class="puce">{{ e.nom }}</span>
                   }
                 </div>
-                <span class="texte-doux">Réservation #{{ resa.id_reservation }} · {{ libelleType(resa.type_location) }}</span>
+                <span class="texte-doux">Réservation #{{ resa.id_reservation }} · {{ libelleType(resa.type_location) }} · {{ libelleCreneau(resa.type_location, resa.creneau, resa.heure_debut, resa.heure_fin) }}</span>
               </div>
               @if (etats()[resa.id_reservation]; as etat) {
                 @if (etat.est_solde) {
@@ -68,7 +127,7 @@
               </div>
               <div class="rangee rangee-espacee">
                 <span>
-                  <strong>{{ etat.montant_paye | number }} F</strong> payés sur {{ etat.montant_total | number }} F
+                  <strong>{{ etat.montant_paye | number }} F</strong> payés sur {{ etat.montant_total | number }} F TTC
                 </span>
                 @if (!etat.est_solde) {
                   <span class="badge" data-ton="attente">Reste {{ etat.montant_restant | number }} F</span>
@@ -99,7 +158,7 @@
 
       @if (etatActif(); as etat) {
         <div class="rangee-champs recap">
-          <div><span class="texte-doux">Total</span><br /><strong>{{ etat.montant_total | number }} F</strong></div>
+          <div><span class="texte-doux">Total TTC</span><br /><strong>{{ etat.montant_total | number }} F</strong></div>
           <div><span class="texte-doux">Déjà payé</span><br /><strong>{{ etat.montant_paye | number }} F</strong></div>
           <div><span class="texte-doux">Restant</span><br /><strong style="color: var(--primaire)">{{ etat.montant_restant | number }} F</strong></div>
         </div>
@@ -110,24 +169,20 @@
           <div class="champ">
             <label for="tp">Type de paiement</label>
             <select id="tp" [(ngModel)]="typePaiement" name="typePaiement">
-              @if (resa.type_location === 'demi_journee') {
-                <option value="total">Paiement total</option>
-              } @else {
-                <option value="acompte">Acompte (60 %)</option>
-                <option value="solde">Solde</option>
-                <option value="total">Total</option>
-              }
+              <option value="acompte">Acompte (60 %)</option>
+              <option value="solde">Solde</option>
+              <option value="total">Total</option>
             </select>
           </div>
-          <div class="champ">
-            <label for="mp">Mode de paiement</label>
-            <select id="mp" [(ngModel)]="modePaiement" name="modePaiement">
-              <option value="wave">Wave</option>
-              <option value="orange_money">Orange Money</option>
-              <option value="free_money">Free Money</option>
-              <option value="especes">Espèces</option>
-              <option value="virement">Virement</option>
-            </select>
+        </div>
+        <div class="champ">
+          <span class="champ-label">Mode de paiement</span>
+          <div class="modes" role="radiogroup" aria-label="Mode de paiement">
+            @for (m of modes; track m) {
+              <button type="button" role="radio" class="mode" [class.actif]="modePaiement === m" [attr.aria-checked]="modePaiement === m" (click)="modePaiement = m">
+                <app-logo-paiement [mode]="m" [taille]="30" /> {{ libelleMode(m) }}
+              </button>
+            }
           </div>
         </div>
         <div class="champ">
@@ -147,6 +202,43 @@
         <button class="btn btn-fantome" type="button" (click)="fermerModale()">Annuler</button>
         <button class="btn btn-primaire" type="submit" [disabled]="envoi()">
           {{ envoi() ? 'Enregistrement…' : 'Enregistrer le paiement' }}
+        </button>
+      </div>
+    </form>
+  </div>
+}
+
+@if (modaleVerif(); as m) {
+  <div class="modale-fond" (click)="fermerVerif()" role="presentation">
+    <form class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-verif-modale" (click)="$event.stopPropagation()" (ngSubmit)="validerVerif()">
+      <div class="modale-entete">
+        <div>
+          <h2 class="titre-m" id="titre-verif-modale">{{ titreVerif() }}</h2>
+          <p class="texte-doux">{{ m.paiement.client_nom }} · {{ libelleMode(m.paiement.mode_paiement) }} · transaction {{ m.paiement.reference }}</p>
+        </div>
+        <button class="btn btn-fantome btn-icone" type="button" aria-label="Fermer" (click)="fermerVerif()"><app-icone nom="fermer" /></button>
+      </div>
+      <div class="pile">
+        @if (m.action === 'confirmer') {
+          <p>Vérifiez que <b>{{ m.paiement.montant | number }} F</b> sont bien arrivés sur votre compte avec cet identifiant.</p>
+          <div class="champ">
+            <label for="mrecu">Montant reçu (FCFA)</label>
+            <input id="mrecu" class="saisie" type="number" name="montantRecu" [(ngModel)]="montantRecu" min="1" />
+            <small class="texte-doux">Modifiez-le seulement s'il diffère du montant déclaré.</small>
+          </div>
+        } @else {
+          <div class="champ">
+            <label for="motif">Motif du refus</label>
+            <textarea id="motif" class="saisie" rows="3" name="motifRejet" [(ngModel)]="motifRejet" placeholder="Ex. transaction introuvable sur le relevé"></textarea>
+            <small class="texte-doux">Le client verra ce motif et pourra déclarer à nouveau son paiement.</small>
+          </div>
+        }
+        @if (erreurVerif()) { <div class="alerte" role="alert">{{ erreurVerif() }}</div> }
+      </div>
+      <div class="modale-pied">
+        <button class="btn btn-fantome" type="button" (click)="fermerVerif()">Annuler</button>
+        <button class="btn" [class.btn-primaire]="m.action === 'confirmer'" [class.btn-danger]="m.action === 'refuser'" type="submit" [disabled]="envoiVerif()">
+          {{ envoiVerif() ? 'Envoi…' : m.action === 'confirmer' ? "Oui, l'argent est reçu" : 'Refuser le paiement' }}
         </button>
       </div>
     </form>

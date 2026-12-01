@@ -1,10 +1,12 @@
-import { Component, signal, computed, OnInit } from '@angular/core';
+import { Component, signal, effect, OnInit } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EspacesService } from '../../../core/services/espaces';
 import { ReservationsService } from '../../../core/services/reservations';
 import { Espace } from '../../../core/models/espace';
+import { Devis } from '../../../core/models/reservation';
+import { CHOIX_CRENEAUX, ChoixCreneau, libelleCreneau, versApi } from '../../../core/utils/tarification';
 import { NotificationsService } from '../../../core/services/notifications';
 import { Icone } from '../../../shared/icone/icone';
 import { Image } from '../../../shared/image/image';
@@ -26,36 +28,16 @@ export class Reserver implements OnInit {
 
   dateDebut = signal('');
   dateFin = signal('');
-  typeLocation = signal<'demi_journee' | 'journee' | 'mois'>('journee');
+  choix = signal<ChoixCreneau>('journee');
+  creneaux = CHOIX_CRENEAUX;
+  libelleCreneau = libelleCreneau;
 
   aujourdhui = new Date().toISOString().split('T')[0];
 
-  duree = computed(() => {
-    const deb = this.dateDebut();
-    const fin = this.dateFin();
-    if (!deb || !fin) return 0;
-    const d1 = new Date(deb);
-    const d2 = new Date(fin);
-    const jours = Math.floor((d2.getTime() - d1.getTime()) / 86400000) + 1;
-    if (jours < 1) return 0;
-    if (this.typeLocation() === 'mois') return Math.max(Math.round(jours / 30), 1);
-    return jours;
-  });
-
-  montantTotal = computed(() => {
-    const e = this.espace();
-    if (!e || this.duree() === 0) return 0;
-    let prix = 0;
-    if (this.typeLocation() === 'demi_journee') prix = e.prix_demi_journee ?? 0;
-    else if (this.typeLocation() === 'journee') prix = e.prix_jour;
-    else prix = e.prix_mois ?? 0;
-    return prix * this.duree();
-  });
-
-  acompte = computed(() => Math.round(this.montantTotal() * 0.6));
-
-  // La demi-journée se paie en totalité (pas d'acompte)
-  paiementTotal = computed(() => this.typeLocation() === 'demi_journee');
+  /** Aperçu HT / TVA / TTC calculé par le backend (une seule source de vérité pour les montants). */
+  devis = signal<Devis | null>(null);
+  calculEnCours = signal(false);
+  private numeroCalcul = 0;
 
   constructor(
     private route: ActivatedRoute,
@@ -63,7 +45,49 @@ export class Reserver implements OnInit {
     private espacesService: EspacesService,
     private reservationsService: ReservationsService,
     private notifications: NotificationsService,
-  ) {}
+  ) {
+    // Recalcule le devis dès que l'espace, le créneau ou les dates changent
+    effect(() => {
+      const e = this.espace();
+      const deb = this.dateDebut();
+      const fin = this.dateFin();
+      const { type_location, creneau } = versApi(this.choix());
+      const numero = ++this.numeroCalcul;
+      if (!e || !deb || !fin || fin < deb || !this.disponible(this.choix())) {
+        this.devis.set(null);
+        return;
+      }
+      this.calculEnCours.set(true);
+      this.reservationsService
+        .devis({ ids_espaces: [e.id_espace], type_location, creneau, date_debut: deb, date_fin: fin })
+        .subscribe({
+          next: (d) => {
+            if (numero !== this.numeroCalcul) return;
+            this.devis.set(d);
+            this.calculEnCours.set(false);
+          },
+          error: () => {
+            if (numero !== this.numeroCalcul) return;
+            this.devis.set(null);
+            this.calculEnCours.set(false);
+          },
+        });
+    });
+  }
+
+  /** Le créneau est-il proposé pour cet espace ? (tarif demi-journée / mois renseigné) */
+  disponible(c: ChoixCreneau): boolean {
+    const e = this.espace();
+    if (!e) return false;
+    if (c === 'matin' || c === 'apres_midi') return !!e.prix_demi_journee;
+    if (c === 'mois') return !!e.prix_mois;
+    return true;
+  }
+
+  libelleUnite(): string {
+    const c = this.choix();
+    return c === 'mois' ? 'mois' : c === 'journee' ? 'jour(s)' : 'demi-journée(s)';
+  }
 
   ngOnInit() {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -79,8 +103,8 @@ export class Reserver implements OnInit {
     });
   }
 
-  changerType(t: 'demi_journee' | 'journee' | 'mois') {
-    this.typeLocation.set(t);
+  changerCreneau(c: ChoixCreneau) {
+    if (this.disponible(c)) this.choix.set(c);
   }
 
   reserver() {
@@ -91,16 +115,12 @@ export class Reserver implements OnInit {
       this.erreur.set('Veuillez choisir les dates.');
       return;
     }
-    if (this.duree() === 0) {
+    if (this.dateFin() < this.dateDebut()) {
       this.erreur.set('La date de fin doit être après la date de début.');
       return;
     }
-    if (this.typeLocation() === 'mois' && !e.prix_mois) {
-      this.erreur.set("Cet espace n'est pas disponible en location mensuelle.");
-      return;
-    }
-    if (this.typeLocation() === 'demi_journee' && !e.prix_demi_journee) {
-      this.erreur.set("Cet espace n'est pas disponible en demi-journée.");
+    if (!this.disponible(this.choix())) {
+      this.erreur.set("Ce créneau n'est pas proposé pour cet espace.");
       return;
     }
 
@@ -109,7 +129,7 @@ export class Reserver implements OnInit {
       .creer({
         date_debut: this.dateDebut(),
         date_fin: this.dateFin(),
-        type_location: this.typeLocation(),
+        ...versApi(this.choix()),
         ids_espaces: [e.id_espace],
       })
       .subscribe({

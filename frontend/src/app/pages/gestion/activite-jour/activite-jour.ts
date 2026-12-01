@@ -1,6 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { libelleCreneau } from '../../../core/utils/tarification';
+import { libelleStatutReservation } from '../../../core/utils/statuts';
 import { Icone } from '../../../shared/icone/icone';
 import { StatistiquesService, ActiviteJour } from '../../../core/services/statistiques';
 
@@ -12,6 +14,7 @@ import { StatistiquesService, ActiviteJour } from '../../../core/services/statis
   styleUrl: './activite-jour.css',
 })
 export class GestionActiviteJour {
+  libelleCreneau = libelleCreneau;
   jour = signal<string>(new Date().toISOString().split('T')[0]); // aujourd'hui par défaut
   data = signal<ActiviteJour | null>(null);
   chargement = signal(false);
@@ -52,13 +55,7 @@ export class GestionActiviteJour {
     return map[type] ?? type;
   }
   libelleStatut(statut: string): string {
-    const map: Record<string, string> = {
-      en_attente: 'En attente',
-      validee: 'Validée',
-      annulee: 'Annulée',
-      terminee: 'Terminée',
-    };
-    return map[statut] ?? statut;
+    return libelleStatutReservation(statut, true);
   }
   libelleMode(mode: string): string {
     const map: Record<string, string> = {

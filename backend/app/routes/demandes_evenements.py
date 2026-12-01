@@ -115,7 +115,7 @@ def disponibilite(id_demande: int, session: Session = Depends(obtenir_session)):
     reservations = session.execute(
         select(Reservation.id_reservation, Reservation.statut, reservations_espaces.c.id_espace)
         .join(reservations_espaces, reservations_espaces.c.id_reservation == Reservation.id_reservation)
-        .where(Reservation.statut.in_(("en_attente", "validee")),
+        .where(Reservation.statut.in_(("en_attente", "validee", "confirmee")),
                Reservation.date_debut <= jour, Reservation.date_fin >= jour)
     ).all()
     evenements = session.scalars(

@@ -66,7 +66,7 @@
                   <b>{{ e.nom }}</b>
                   <small>{{ libelleType(e.type) }} · {{ e.capacite }} places</small>
                 </span>
-                <span class="dispo-prix chiffre">{{ e.prix_jour | number }} F<small>/jour</small></span>
+                <span class="dispo-prix chiffre">{{ e.prix_jour | number }} F<small>HT/jour</small></span>
               </a>
             </li>
           }
@@ -148,9 +148,9 @@
             }
             <div class="espace-pied">
               <div class="espace-prix chiffre">
-                <b>{{ e.prix_jour | number }} F</b><span>par jour</span>
+                <b>{{ e.prix_jour | number }} F HT</b><span>par jour · {{ e.prix_jour_ttc | number }} F TTC</span>
                 @if (e.prix_mois) {
-                  <small>{{ e.prix_mois | number }} F par mois</small>
+                  <small>{{ e.prix_mois | number }} F HT par mois ({{ e.prix_mois_ttc | number }} TTC)</small>
                 }
               </div>
               <a class="btn btn-primaire btn-sm" [routerLink]="destination()">Réserver</a>

@@ -6,3 +6,35 @@
 .mr-montant { display: grid; text-align: right; }
 .mr-montant b { font-size: 1.15rem; }
 @media (max-width: 640px) { .mr-cote { width: 100%; justify-content: space-between; } }
+
+.mr-creneau { display: flex; align-items: center; gap: .4rem; margin: .25rem 0 0; font-size: .9rem; }
+.mr-montant small { display: block; }
+
+.mr-carte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.mr-ligne { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem 2rem; }
+.mr-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.mr-actions:empty { display: none; }
+
+.frise { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; gap: .25rem; }
+.frise li { position: relative; display: grid; justify-items: center; gap: .4rem; text-align: center; font-size: .78rem; color: var(--encre-faible); }
+.frise li::before { content: ''; position: absolute; top: 9px; right: 50%; width: 100%; height: 2px; background: var(--trait-fort); }
+.frise li:first-child::before { display: none; }
+.frise li.fait::before, .frise li.courant::before { background: var(--succes); }
+.frise-point { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); box-shadow: inset 0 0 0 2px var(--trait-fort); color: #fff; }
+.frise li.fait .frise-point { background: var(--succes); box-shadow: none; }
+.frise li.courant .frise-point { box-shadow: inset 0 0 0 2px var(--succes), 0 0 0 4px var(--succes-fond); background: var(--surface); }
+.frise li.fait, .frise li.courant { color: var(--encre); font-weight: 600; }
+
+.mr-paiements { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.mr-paiements li { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; font-size: .9rem; }
+.mr-paiements .badge { margin-left: auto; }
+
+.pay-moyens { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.pay-moyen { display: flex; align-items: center; gap: .75rem; padding: .75rem; border-radius: var(--r-m); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--trait-fort); color: var(--encre); text-align: left; transition: box-shadow var(--transition), transform var(--transition); cursor: pointer; }
+.pay-moyen:hover { transform: translateY(-1px); }
+.pay-moyen.actif { box-shadow: inset 0 0 0 2.5px var(--primaire); }
+.pay-numero { display: grid; gap: .5rem; padding: 1rem; border-radius: var(--r-m); background: var(--fond-profond); }
+.pay-numero-ligne { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.pay-tel { font-family: var(--police-titre); font-size: 1.5rem; letter-spacing: .02em; }
+.champ-label { font-weight: 600; font-size: .9rem; }
+@media (max-width: 520px) { .frise-nom { font-size: .7rem; } .pay-moyens { grid-template-columns: 1fr; } }

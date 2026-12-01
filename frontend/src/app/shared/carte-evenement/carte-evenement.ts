@@ -1,5 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Evenement, libelleTypeEvenement } from '../../core/models/evenement';
 import { Icone } from '../icone/icone';
 import { Image } from '../image/image';
@@ -10,7 +11,7 @@ import { Motif } from '../motif/motif';
   selector: 'app-carte-evenement',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, DecimalPipe, Icone, Image, Motif],
+  imports: [DatePipe, DecimalPipe, RouterLink, Icone, Image, Motif],
   templateUrl: './carte-evenement.html',
   styleUrl: './carte-evenement.css',
 })

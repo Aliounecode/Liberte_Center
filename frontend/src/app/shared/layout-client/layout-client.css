@@ -120,7 +120,7 @@
     right: 0.75rem;
     bottom: 0.75rem;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     padding: 0.35rem;
     border-radius: var(--r-xl);
   }

@@ -31,7 +31,17 @@
       <div class="stat" data-ton="succes">
         <span class="stat-icone"><app-icone nom="check" /></span>
         <span class="stat-valeur">{{ s.reservations_validees }}</span>
-        <span class="stat-label">Réservations validées</span>
+        <span class="stat-label">Validées · paiement attendu</span>
+      </div>
+      <a class="stat" data-ton="attente" routerLink="/gestion/paiements" style="text-decoration: none; color: inherit">
+        <span class="stat-icone"><app-icone nom="carte" /></span>
+        <span class="stat-valeur">{{ s.paiements_a_verifier }}</span>
+        <span class="stat-label">Paiements à vérifier</span>
+      </a>
+      <div class="stat" data-ton="succes">
+        <span class="stat-icone"><app-icone nom="trophee" /></span>
+        <span class="stat-valeur">{{ s.reservations_confirmees }}</span>
+        <span class="stat-label">Réservations confirmées</span>
       </div>
       <div class="stat">
         <span class="stat-icone"><app-icone nom="argent" /></span>

@@ -11,6 +11,8 @@ class StatistiquesGenerales(BaseModel):
     espaces_disponibles: int
     reservations_en_attente: int
     reservations_validees: int
+    reservations_confirmees: int = 0
+    paiements_a_verifier: int = 0
     revenus_reservations: float          # somme des paiements confirmés liés aux réservations
 
     # Restaurant

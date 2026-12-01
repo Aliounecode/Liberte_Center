@@ -251,3 +251,16 @@
     animation: apparition 200ms ease-out;
   }
 }
+
+.lien-compteur {
+  margin-left: auto;
+  min-width: 1.35rem;
+  padding: 0 0.4rem;
+  border-radius: var(--r-pilule);
+  background: var(--primaire);
+  color: var(--sur-primaire);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35rem;
+  text-align: center;
+}

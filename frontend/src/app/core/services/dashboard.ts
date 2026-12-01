@@ -8,6 +8,8 @@ export interface StatistiquesGenerales {
   espaces_disponibles: number;
   reservations_en_attente: number;
   reservations_validees: number;
+  reservations_confirmees: number;
+  paiements_a_verifier: number;
   revenus_reservations: number;
   commandes_du_jour: number;
   revenus_restaurant_du_jour: number;

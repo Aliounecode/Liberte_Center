@@ -672,7 +672,6 @@ input[type='radio'] {
   --ton: var(--attente);
   --ton-fond: var(--attente-fond);
 }
-.badge[data-statut='validee'],
 .badge[data-statut='confirme'],
 .badge[data-statut='servie'],
 .badge[data-statut='disponible'],
@@ -680,7 +679,18 @@ input[type='radio'] {
   --ton: var(--succes);
   --ton-fond: var(--succes-fond);
 }
+.badge[data-statut='validee'],
+.badge[data-statut='en_verification'] {
+  --ton: var(--info);
+  --ton-fond: var(--info-fond);
+}
+.badge[data-statut='confirmee'] {
+  --ton: var(--succes);
+  --ton-fond: var(--succes-fond);
+  font-weight: 700;
+}
 .badge[data-statut='annulee'],
+.badge[data-statut='rejete'],
 .badge[data-statut='indisponible'],
 .badge[data-ton='danger'] {
   --ton: var(--danger);

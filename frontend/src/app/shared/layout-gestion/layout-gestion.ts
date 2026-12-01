@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { PaiementsService } from '../../core/services/paiements';
 import { GroupeNav, ShellPersonnel } from '../shell-personnel/shell-personnel';
 
 @Component({
@@ -8,14 +9,20 @@ import { GroupeNav, ShellPersonnel } from '../shell-personnel/shell-personnel';
   imports: [RouterOutlet, ShellPersonnel],
   templateUrl: './layout-gestion.html',
 })
-export class LayoutGestion {
-  groupes: GroupeNav[] = [
+export class LayoutGestion implements OnInit {
+  private paiements = inject(PaiementsService);
+
+  ngOnInit() {
+    this.paiements.rafraichirCompteur();
+  }
+
+  groupes = computed<GroupeNav[]>(() => [
     {
       titre: 'Pilotage',
       liens: [
         { chemin: '/gestion/dashboard', libelle: 'Tableau de bord', icone: 'tableau' },
         { chemin: '/gestion/reservations', libelle: 'Réservations', icone: 'calendrier' },
-        { chemin: '/gestion/paiements', libelle: 'Paiements', icone: 'carte' },
+        { chemin: '/gestion/paiements', libelle: 'Paiements', icone: 'carte', compteur: this.paiements.nbAVerifier() },
         { chemin: '/gestion/statistiques', libelle: 'Statistiques', icone: 'graphique' },
         { chemin: '/gestion/fidelite', libelle: 'Fidélité', icone: 'trophee' },
         { chemin: '/gestion/activite-jour', libelle: 'Activité du jour', icone: 'horloge' },
@@ -29,5 +36,5 @@ export class LayoutGestion {
         { chemin: '/gestion/demandes-evenements', libelle: 'Demandes sur mesure', icone: 'liste' },
       ],
     },
-  ];
+  ]);
 }

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { PageEvenement } from './pages/evenement/evenement';
 import { Connexion } from './pages/auth/connexion/connexion';
 import { LayoutClient } from './shared/layout-client/layout-client';
 import { Espaces } from './pages/client/espaces/espaces';
@@ -30,6 +31,8 @@ import { GestionDemandesEvenements } from './pages/gestion/demandes-evenements/d
 export const routes: Routes = [
   // Page d'accueil publique (landing)
   { path: '', component: Landing },
+
+  { path: 'evenements/:id', component: PageEvenement },
 
   { path: 'connexion', component: Connexion },
 

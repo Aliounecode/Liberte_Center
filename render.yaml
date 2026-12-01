@@ -1,0 +1,44 @@
+# Blueprint Render — backend FastAPI + base PostgreSQL.
+# Render > New > Blueprint > choisir le dépôt. Les variables « sync: false » sont à saisir dans le tableau de bord.
+services:
+  - type: web
+    name: liberte-center-api
+    runtime: python
+    rootDir: backend
+    plan: free                # passer à « starter » pour éviter la mise en veille
+    region: frankfurt         # la plus proche de Dakar parmi les régions Render
+    buildCommand: pip install -r requirements.txt
+    # Les migrations Alembic s'appliquent à chaque démarrage (idempotent)
+    startCommand: alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /sante
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: liberte-center-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false           # ex. https://liberte-center.vercel.app (sans slash final)
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: NUMERO_WAVE
+        sync: false
+      - key: NUMERO_ORANGE_MONEY
+        sync: false
+      - key: TITULAIRE_PAIEMENT
+        value: Liberté Center
+
+databases:
+  - name: liberte-center-db
+    plan: free                # vérifier les limites du plan gratuit (durée de vie, stockage) avant la production
+    region: frankfurt

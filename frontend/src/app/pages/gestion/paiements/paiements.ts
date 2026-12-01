@@ -1,25 +1,37 @@
-import { Component, signal, inject, OnInit } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { Component, computed, signal, inject, OnInit } from '@angular/core';
+import { DecimalPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ReservationsService } from '../../../core/services/reservations';
 import {
   PaiementsService,
   EtatFinancier,
   PaiementCreation,
+  PaiementAVerifier,
+  StatutPaiement,
 } from '../../../core/services/paiements';
 import { Reservation } from '../../../core/models/reservation';
 import { FactureService } from '../../../core/services/facture';
 import { NotificationsService } from '../../../core/services/notifications';
+import { libelleCreneau } from '../../../core/utils/tarification';
+import { copierTexte } from '../../../core/utils/presse-papier';
+import { libelleStatutPaiement, libelleModePaiement } from '../../../core/utils/statuts';
 import { Icone } from '../../../shared/icone/icone';
+import { LogoPaiement } from '../../../shared/logo-paiement/logo-paiement';
 
 @Component({
   selector: 'app-gestion-paiements',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, Icone],
+  imports: [DecimalPipe, DatePipe, FormsModule, Icone, LogoPaiement],
   templateUrl: './paiements.html',
+  styleUrl: './paiements.css',
 })
 export class GestionPaiements implements OnInit {
+  libelleCreneau = libelleCreneau;
+  libelleStatutPaiement = libelleStatutPaiement;
+  libelleMode = libelleModePaiement;
+  modes: PaiementCreation['mode_paiement'][] = ['wave', 'orange_money', 'free_money', 'especes', 'virement'];
   private notifications = inject(NotificationsService);
+  private paiementsService = inject(PaiementsService);
   reservations = signal<Reservation[]>([]);
   chargement = signal(true);
   erreur = signal<string | null>(null);
@@ -42,7 +54,6 @@ export class GestionPaiements implements OnInit {
 
   constructor(
     private reservationsService: ReservationsService,
-    private paiementsService: PaiementsService,
     private factureService: FactureService,
   ) {}
 
@@ -52,9 +63,11 @@ export class GestionPaiements implements OnInit {
 
   charger() {
     this.chargement.set(true);
-    // On charge les réservations validées (celles qui reçoivent des paiements)
-    this.reservationsService.lister('validee').subscribe({
-      next: (data) => {
+    this.chargerAVerifier();
+    // Réservations qui reçoivent des paiements : validées (paiement attendu) et confirmées
+    this.reservationsService.lister().subscribe({
+      next: (toutes) => {
+        const data = toutes.filter((r) => r.statut === 'validee' || r.statut === 'confirmee');
         this.reservations.set(data);
         this.chargement.set(false);
         // Charger l'état financier de chacune
@@ -65,6 +78,88 @@ export class GestionPaiements implements OnInit {
         this.chargement.set(false);
       },
     });
+  }
+
+  // --- Paiements mobiles à vérifier
+  filtreVerif = signal<StatutPaiement>('en_verification');
+  aVerifier = signal<PaiementAVerifier[]>([]);
+  chargementVerif = signal(true);
+  nbAVerifier = this.paiementsService.nbAVerifier;
+  modaleVerif = signal<{ paiement: PaiementAVerifier; action: 'confirmer' | 'refuser' } | null>(null);
+  montantRecu = 0;
+  motifRejet = '';
+  envoiVerif = signal(false);
+  erreurVerif = signal<string | null>(null);
+  titreVerif = computed(() => (this.modaleVerif()?.action === 'confirmer' ? "Confirmer la réception" : 'Paiement non reçu'));
+
+  changerFiltreVerif(f: StatutPaiement) {
+    this.filtreVerif.set(f);
+    this.chargerAVerifier();
+  }
+
+  chargerAVerifier() {
+    this.chargementVerif.set(true);
+    this.paiementsService.aVerifier(this.filtreVerif()).subscribe({
+      next: (l) => {
+        this.aVerifier.set(l);
+        this.chargementVerif.set(false);
+      },
+      error: () => {
+        this.chargementVerif.set(false);
+        this.notifications.erreur('Impossible de charger les paiements à vérifier.');
+      },
+    });
+  }
+
+  copier(texte: string, libelle: string) {
+    void copierTexte(texte, this.notifications, libelle);
+  }
+
+  ouvrirVerif(paiement: PaiementAVerifier, action: 'confirmer' | 'refuser') {
+    this.modaleVerif.set({ paiement, action });
+    this.montantRecu = paiement.montant;
+    this.motifRejet = '';
+    this.erreurVerif.set(null);
+  }
+
+  fermerVerif() {
+    this.modaleVerif.set(null);
+  }
+
+  validerVerif() {
+    const m = this.modaleVerif();
+    if (!m) return;
+    const accepte = m.action === 'confirmer';
+    if (!accepte && !this.motifRejet.trim()) {
+      this.erreurVerif.set('Indiquez pourquoi (ex. transaction introuvable sur le relevé).');
+      return;
+    }
+    if (accepte && this.montantRecu <= 0) {
+      this.erreurVerif.set('Le montant reçu doit être positif.');
+      return;
+    }
+    this.envoiVerif.set(true);
+    this.paiementsService
+      .verifier(m.paiement.id_paiement, {
+        accepte,
+        montant_recu: accepte && this.montantRecu !== m.paiement.montant ? this.montantRecu : null,
+        motif_rejet: accepte ? null : this.motifRejet.trim(),
+      })
+      .subscribe({
+        next: () => {
+          this.envoiVerif.set(false);
+          this.fermerVerif();
+          this.notifications.succes(accepte ? 'Paiement confirmé.' : 'Paiement refusé.');
+          this.chargerAVerifier();
+          this.paiementsService.rafraichirCompteur();
+          this.chargerEtat(m.paiement.id_reservation);
+        },
+        error: (err) => {
+          this.envoiVerif.set(false);
+          const d = err?.error?.detail;
+          this.erreurVerif.set(typeof d === 'string' ? d : 'Vérification impossible.');
+        },
+      });
   }
 
   chargerEtat(idResa: number) {
@@ -86,10 +181,7 @@ export class GestionPaiements implements OnInit {
     this.erreurModale.set(null);
     // Pré-remplir intelligemment
     const etat = this.etats()[resa.id_reservation];
-    if (resa.type_location === 'demi_journee') {
-      this.typePaiement = 'total';
-      this.montant = etat?.montant_restant ?? resa.montant_total;
-    } else if (etat && !etat.acompte_verse) {
+    if (etat && !etat.acompte_verse) {
       this.typePaiement = 'acompte';
       this.montant = etat.montant_acompte_attendu;
     } else {
@@ -129,6 +221,8 @@ export class GestionPaiements implements OnInit {
           this.envoi.set(false);
           this.notifications.succes('Paiement enregistré.');
           this.chargerEtat(resa.id_reservation); // recharger l'état
+          this.paiementsService.rafraichirCompteur();
+          this.charger();
           this.fermerModale();
         },
         error: (err) => {

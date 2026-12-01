@@ -34,6 +34,11 @@ export interface ActiviteJour {
     statut: string;
     montant_total: number;
     type_location: string;
+    creneau?: string | null;
+    heure_debut?: string | null;
+    heure_fin?: string | null;
+    montant_ht?: number;
+    montant_tva?: number;
     client: string;
     heure: string;
   }[];

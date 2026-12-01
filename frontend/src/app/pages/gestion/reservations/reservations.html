@@ -14,7 +14,10 @@
       En attente · {{ compteurs().en_attente }}
     </button>
     <button type="button" role="tab" [class.actif]="filtre() === 'validee'" [attr.aria-selected]="filtre() === 'validee'" (click)="changerFiltre('validee')">
-      Validées · {{ compteurs().validee }}
+      À payer · {{ compteurs().validee }}
+    </button>
+    <button type="button" role="tab" [class.actif]="filtre() === 'confirmee'" [attr.aria-selected]="filtre() === 'confirmee'" (click)="changerFiltre('confirmee')">
+      Confirmées · {{ compteurs().confirmee }}
     </button>
     <button type="button" role="tab" [class.actif]="filtre() === 'annulee'" [attr.aria-selected]="filtre() === 'annulee'" (click)="changerFiltre('annulee')">
       Annulées · {{ compteurs().annulee }}
@@ -61,15 +64,17 @@
                 {{ resa.date_debut | date: 'dd MMM yyyy' }} → {{ resa.date_fin | date: 'dd MMM yyyy' }}
                 · {{ libelleType(resa.type_location) }}
               </span>
-              @if (resa.statut === 'validee' && resa.gestionnaire_nom) {
+              <span class="texte-doux">{{ libelleCreneau(resa.type_location, resa.creneau, resa.heure_debut, resa.heure_fin) }}</span>
+              @if ((resa.statut === 'validee' || resa.statut === 'confirmee') && resa.gestionnaire_nom) {
                 <span class="texte-doux">Validée par {{ resa.gestionnaire_nom }}</span>
               }
             </div>
 
             <div class="resa-montant">
-              <strong class="stat-valeur" style="font-size: 1.35rem">{{ resa.montant_total | number }} F</strong>
-              @if (resa.montant_acompte && resa.type_location !== 'demi_journee') {
-                <span class="texte-doux">Acompte {{ resa.montant_acompte | number }} F</span>
+              <strong class="stat-valeur" style="font-size: 1.35rem">{{ resa.montant_total | number }} F TTC</strong>
+              <span class="texte-doux">{{ resa.montant_ht | number }} F HT + {{ resa.montant_tva | number }} F TVA</span>
+              @if (resa.montant_acompte) {
+                <span class="texte-doux">Acompte (60 %) {{ resa.montant_acompte | number }} F</span>
               }
               <span class="badge" [attr.data-statut]="resa.statut">{{ libelleStatut(resa.statut) }}</span>
             </div>
@@ -83,7 +88,7 @@
                   Refuser
                 </button>
               }
-              @if (resa.statut === 'validee') {
+              @if (resa.statut === 'validee' || resa.statut === 'confirmee') {
                 <button class="btn btn-secondaire btn-sm" type="button" (click)="genererFacture(resa)">
                   <app-icone nom="imprimante" [taille]="16" /> Facture
                 </button>
@@ -132,11 +137,11 @@
             </select>
           </div>
           <div class="champ">
-            <label for="cl">Formule</label>
-            <select id="cl" name="type_location" [(ngModel)]="f.type_location">
-              <option value="demi_journee">Demi-journée</option>
-              <option value="journee">Journée</option>
-              <option value="mois">Mensuel</option>
+            <label for="cl">Créneau</label>
+            <select id="cl" name="choix" [(ngModel)]="f.choix">
+              @for (c of creneaux; track c.cle) {
+                <option [value]="c.cle">{{ c.titre }} · {{ c.horaires }}</option>
+              }
             </select>
           </div>
         </div>

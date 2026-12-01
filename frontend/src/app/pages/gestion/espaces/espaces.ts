@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { EspacesService } from '../../../core/services/espaces';
 import { Espace } from '../../../core/models/espace';
 import { NotificationsService } from '../../../core/services/notifications';
+import { ttc } from '../../../core/utils/tarification';
 import { Icone } from '../../../shared/icone/icone';
 import { Image } from '../../../shared/image/image';
 import { Motif } from '../../../shared/motif/motif';
@@ -17,6 +18,7 @@ import { TeleverseurImage } from '../../../shared/televerseur-image/televerseur-
   styleUrl: './espaces.css',
 })
 export class GestionEspaces implements OnInit {
+  ttc = ttc;
   private notifications = inject(NotificationsService);
 
   // Photo : en édition, envoi immédiat ; en création, envoi après la création de l'espace

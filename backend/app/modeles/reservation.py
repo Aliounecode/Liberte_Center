@@ -27,7 +27,7 @@ class Reservation(Base):
         CheckConstraint("type_location IN ('demi_journee','journee','mois')", name="ck_reservations_type"),
         CheckConstraint("creneau IS NULL OR creneau IN ('matin','apres_midi')", name="ck_reservations_creneau"),
         CheckConstraint(
-            "statut IN ('en_attente','validee','annulee','terminee')", name="ck_reservations_statut"
+            "statut IN ('en_attente','validee','confirmee','annulee','terminee')", name="ck_reservations_statut"
         ),
     )
 

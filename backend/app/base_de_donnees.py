@@ -16,6 +16,9 @@ moteur = create_engine(
     pool_size=5,
     max_overflow=5,
     pool_pre_ping=True,
+    # Compatible avec les poolers PgBouncer en mode « transaction » (Supabase, port 6543) :
+    # psycopg v3 ne doit pas préparer les requêtes côté serveur.
+    connect_args={"prepare_threshold": None},
 )
 
 FabriqueSession = sessionmaker(bind=moteur, autoflush=False, expire_on_commit=False)

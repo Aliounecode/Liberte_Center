@@ -8,6 +8,8 @@ import { Espace } from '../../../core/models/espace';
 import { PaiementsService } from '../../../core/services/paiements';
 import { FactureService } from '../../../core/services/facture';
 import { NotificationsService } from '../../../core/services/notifications';
+import { CHOIX_CRENEAUX, ChoixCreneau, libelleCreneau, versApi } from '../../../core/utils/tarification';
+import { libelleStatutReservation } from '../../../core/utils/statuts';
 import { Icone } from '../../../shared/icone/icone';
 
 @Component({
@@ -38,8 +40,10 @@ export class GestionReservations implements OnInit {
     id_espace: 0,
     date_debut: '',
     date_fin: '',
-    type_location: 'journee' as 'demi_journee' | 'journee' | 'mois',
+    choix: 'journee' as ChoixCreneau,
   };
+  creneaux = CHOIX_CRENEAUX;
+  libelleCreneau = libelleCreneau;
   aujourdhui = new Date().toISOString().split('T')[0];
 
   filtrees = computed(() => {
@@ -53,6 +57,7 @@ export class GestionReservations implements OnInit {
     return {
       en_attente: all.filter((r) => r.statut === 'en_attente').length,
       validee: all.filter((r) => r.statut === 'validee').length,
+      confirmee: all.filter((r) => r.statut === 'confirmee').length,
       annulee: all.filter((r) => r.statut === 'annulee').length,
       tous: all.length,
     };
@@ -97,7 +102,7 @@ export class GestionReservations implements OnInit {
       id_espace: 0,
       date_debut: '',
       date_fin: '',
-      type_location: 'journee',
+      choix: 'journee',
     };
     this.erreurModale.set(null);
     this.modaleOuverte.set(true);
@@ -120,7 +125,7 @@ export class GestionReservations implements OnInit {
         ids_espaces: [Number(this.f.id_espace)],
         date_debut: this.f.date_debut,
         date_fin: this.f.date_fin,
-        type_location: this.f.type_location,
+        ...versApi(this.f.choix),
       })
       .subscribe({
         next: () => {
@@ -193,13 +198,7 @@ export class GestionReservations implements OnInit {
     return map[type] ?? type;
   }
   libelleStatut(statut: string): string {
-    const map: Record<string, string> = {
-      en_attente: 'En attente',
-      validee: 'Validée',
-      annulee: 'Annulée',
-      terminee: 'Terminée',
-    };
-    return map[statut] ?? statut;
+    return libelleStatutReservation(statut, true);
   }
 
   genererFacture(resa: Reservation) {

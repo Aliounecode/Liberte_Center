@@ -12,9 +12,12 @@
 
   <div class="ev-corps">
     <p class="ev-type">{{ libelleType() }}</p>
-    <h3 class="titre-s ev-titre">{{ e.titre }}</h3>
+    <h3 class="titre-s ev-titre">
+      <a class="ev-lien" [routerLink]="['/evenements', e.id_evenement]" [attr.aria-label]="'Voir les détails : ' + e.titre">{{ e.titre }}</a>
+    </h3>
     @if (e.description) {
       <p class="texte-doux ev-desc">{{ e.description }}</p>
+      <span class="ev-plus" aria-hidden="true">Voir les détails <app-icone nom="fleche-droite" [taille]="14" /></span>
     }
     <ul class="ev-infos">
       <li><app-icone nom="horloge" [taille]="16" />
@@ -39,7 +42,7 @@
         }
       </div>
       @if (inscriptionPossible()) {
-        <button type="button" class="btn btn-primaire btn-sm" (click)="participer.emit(e)">Participer</button>
+        <button type="button" class="btn btn-primaire btn-sm" (click)="$event.stopPropagation(); participer.emit(e)">Participer</button>
       }
     </div>
   </div>

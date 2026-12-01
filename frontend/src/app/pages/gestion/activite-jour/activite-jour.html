@@ -57,10 +57,11 @@
             <div class="rangee rangee-espacee ligne-activite">
               <div>
                 <strong>{{ r.client }}</strong>
-                <p class="texte-doux">{{ libelleType(r.type_location) }} · {{ r.heure }}</p>
+                <p class="texte-doux">{{ libelleCreneau(r.type_location, r.creneau, r.heure_debut, r.heure_fin) }} · saisie à {{ r.heure }}</p>
               </div>
               <div style="text-align: right">
-                <strong>{{ r.montant_total | number }} F</strong><br />
+                <strong>{{ r.montant_total | number }} F TTC</strong><br />
+                <span class="texte-doux">{{ r.montant_ht | number }} HT + {{ r.montant_tva | number }} TVA</span><br />
                 <span class="badge" [attr.data-statut]="r.statut">{{ libelleStatut(r.statut) }}</span>
               </div>
             </div>

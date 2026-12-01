@@ -76,7 +76,7 @@ def test_parcours_coworking(en_tetes):
     id_r = resa["id_reservation"]
     assert client.post("/paiements", headers=g, json={"id_reservation": id_r, "montant": 47200, "mode_paiement": "wave", "type_paiement": "solde"}).status_code == 409
     assert client.post("/paiements", headers=g, json={"id_reservation": id_r, "montant": 28320, "mode_paiement": "wave", "type_paiement": "acompte"}).status_code == 201
-    assert client.put(f"/reservations/{id_r}/valider", headers=g).json()["statut"] == "validee"
+    assert client.put(f"/reservations/{id_r}/valider", headers=g).json()["statut"] == "confirmee"  # acompte déjà vérifié
     # dépassement refusé puis solde -> points de fidélité (47 pts)
     assert client.post("/paiements", headers=g, json={"id_reservation": id_r, "montant": 99999, "mode_paiement": "wave", "type_paiement": "solde"}).status_code == 409
     assert client.post("/paiements", headers=g, json={"id_reservation": id_r, "montant": 18880, "mode_paiement": "especes", "type_paiement": "solde"}).status_code == 201
@@ -237,3 +237,57 @@ def test_evenements_et_demandes(en_tetes):
                     json={"statut": "acceptee", "montant_propose": 150000, "reponse_direction": "Avec plaisir"})
     assert ok.status_code == 200 and ok.json()["statut"] == "acceptee"
     assert client.put(f"/demandes-evenements/{id_d}/annuler", headers=c).status_code == 409
+
+
+def test_workflow_paiement_mobile(en_tetes):
+    g = en_tetes["gestionnaire"]
+    r = client.post("/auth/inscription", json={
+        "nom": "Ndiaye", "prenom": "Moussa", "email": f"moussa.{SUFFIXE}@test.sn", "mot_de_passe": "secret123"})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    id_espace = client.post("/espaces", headers=g, json={
+        "nom": f"Bureau {SUFFIXE}", "type": "bureau", "capacite": 2, "prix_jour": 20000}).json()["id_espace"]
+    resa = client.post("/reservations", headers=h, json={
+        "date_debut": "2031-05-05", "date_fin": "2031-05-05", "type_location": "journee", "ids_espaces": [id_espace]}).json()
+    id_r = resa["id_reservation"]
+    assert resa["montant_total"] == 23600
+    declaration = {"id_reservation": id_r, "montant": 14160, "mode_paiement": "wave",
+                   "type_paiement": "acompte", "reference": f"tx{SUFFIXE}", "telephone_payeur": "771112233"}
+
+    # moyens de paiement avec le numéro du gérant ; déclaration impossible avant validation
+    assert {m["mode_paiement"] for m in client.get("/paiements/moyens", headers=h).json()} == {"wave", "orange_money"}
+    assert client.post("/paiements/declarer", headers=h, json=declaration).status_code == 409
+    assert client.put(f"/reservations/{id_r}/valider", headers=g).json()["statut"] == "validee"
+
+    # déclaration : montant plafonné, référence unique, rôle client uniquement
+    assert client.post("/paiements/declarer", headers=h, json={**declaration, "montant": 99999}).status_code == 409
+    assert client.post("/paiements/declarer", headers=g, json=declaration).status_code == 403
+    p1 = client.post("/paiements/declarer", headers=h, json=declaration)
+    assert p1.status_code == 201 and p1.json()["statut"] == "en_verification" and p1.json()["reference"] == f"tx{SUFFIXE}".upper()
+    assert client.post("/paiements/declarer", headers=h, json=declaration).status_code == 409
+    etat = client.get(f"/paiements/reservation/{id_r}", headers=h).json()
+    assert etat["montant_paye"] == 0 and etat["montant_en_verification"] == 14160 and not etat["acompte_verse"]
+
+    # vérification par le gestionnaire : refus motivé, puis la même référence peut être redéclarée
+    id_p = p1.json()["id_paiement"]
+    assert client.put(f"/paiements/{id_p}/verifier", headers=h, json={"accepte": True}).status_code == 403
+    assert client.put(f"/paiements/{id_p}/verifier", headers=g, json={"accepte": False}).status_code == 422
+    assert any(p["id_paiement"] == id_p for p in client.get("/paiements/a-verifier", headers=g).json())
+    refus = client.put(f"/paiements/{id_p}/verifier", headers=g, json={"accepte": False, "motif_rejet": "Transaction introuvable"})
+    assert refus.json()["statut"] == "rejete"
+    assert client.get(f"/reservations/{id_r}", headers=h).json()["statut"] == "validee"
+    p2 = client.post("/paiements/declarer", headers=h, json=declaration).json()
+
+    # acceptation de l'acompte -> réservation confirmée
+    ok = client.put(f"/paiements/{p2['id_paiement']}/verifier", headers=g, json={"accepte": True})
+    assert ok.json()["statut"] == "confirme"
+    assert client.put(f"/paiements/{p2['id_paiement']}/verifier", headers=g, json={"accepte": True}).status_code == 409
+    assert client.get(f"/reservations/{id_r}", headers=h).json()["statut"] == "confirmee"
+    assert client.get(f"/paiements/reservation/{id_r}", headers=h).json()["acompte_verse"] is True
+
+    # solde en Orange Money -> soldée, points de fidélité attribués
+    solde = client.post("/paiements/declarer", headers=h, json={
+        **declaration, "montant": 9440, "mode_paiement": "orange_money", "type_paiement": "solde", "reference": f"OM{SUFFIXE}"}).json()
+    client.put(f"/paiements/{solde['id_paiement']}/verifier", headers=g, json={"accepte": True})
+    assert client.get(f"/paiements/reservation/{id_r}", headers=h).json()["est_solde"] is True
+    assert client.get("/fidelite/mes-points", headers=h).json()["points"] == 23
+    assert client.get("/dashboard/statistiques", headers=g).json()["reservations_confirmees"] >= 1

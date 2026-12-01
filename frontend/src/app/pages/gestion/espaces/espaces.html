@@ -48,12 +48,12 @@
                 </p>
               </div>
               <div class="prix-ligne">
-                <div><span>Jour</span><strong>{{ espace.prix_jour | number }} F</strong></div>
+                <div><span>Jour</span><strong>{{ espace.prix_jour | number }} F HT</strong><small>{{ espace.prix_jour_ttc | number }} F TTC</small></div>
                 @if (espace.prix_demi_journee) {
-                  <div><span>Demi-journée</span><strong>{{ espace.prix_demi_journee | number }} F</strong></div>
+                  <div><span>Demi-journée</span><strong>{{ espace.prix_demi_journee | number }} F HT</strong><small>{{ espace.prix_demi_journee_ttc | number }} F TTC</small></div>
                 }
                 @if (espace.prix_mois) {
-                  <div><span>Mois</span><strong>{{ espace.prix_mois | number }} F</strong></div>
+                  <div><span>Mois</span><strong>{{ espace.prix_mois | number }} F HT</strong><small>{{ espace.prix_mois_ttc | number }} F TTC</small></div>
                 }
               </div>
               <div class="rangee">
@@ -115,16 +115,19 @@
         </div>
         <div class="rangee-champs">
           <div class="champ">
-            <label for="pj">Prix par jour (F)</label>
+            <label for="pj">Prix par jour, HT (F)</label>
             <input id="pj" name="prix_jour" type="number" [(ngModel)]="f.prix_jour" min="0" />
+            @if (f.prix_jour) { <small class="aide-ttc">= {{ ttc(f.prix_jour) | number }} F TTC</small> }
           </div>
           <div class="champ">
-            <label for="pd">Prix demi-journée (F)</label>
+            <label for="pd">Prix demi-journée, HT (F)</label>
             <input id="pd" name="prix_demi_journee" type="number" [(ngModel)]="f.prix_demi_journee" min="0" />
+            @if (f.prix_demi_journee) { <small class="aide-ttc">= {{ ttc(f.prix_demi_journee) | number }} F TTC</small> }
           </div>
           <div class="champ">
-            <label for="pm">Prix par mois (F)</label>
+            <label for="pm">Prix par mois, HT (F)</label>
             <input id="pm" name="prix_mois" type="number" [(ngModel)]="f.prix_mois" min="0" />
+            @if (f.prix_mois) { <small class="aide-ttc">= {{ ttc(f.prix_mois) | number }} F TTC</small> }
           </div>
         </div>
         <div class="champ">

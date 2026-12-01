@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Reservation } from '../models/reservation';
 import { EtatFinancier } from './paiements';
+import { libelleCreneau } from '../utils/tarification';
 
 @Injectable({ providedIn: 'root' })
 export class FactureService {
@@ -31,7 +32,8 @@ export class FactureService {
   }
 
   private formatMontant(n: number): string {
-    return new Intl.NumberFormat('fr-FR').format(n) + ' FCFA';
+    // Espaces fines insécables remplacées : la police du PDF ne les rend pas
+    return new Intl.NumberFormat('fr-FR').format(n).replace(/[\u202f\u00a0]/g, ' ') + ' FCFA';
   }
 
   private formatDate(d?: string | null): string {
@@ -119,7 +121,7 @@ export class FactureService {
     doc.setFont('helvetica', 'bold');
     doc.text('PRESTATION', marge + 4, y + 6);
     doc.text('PÉRIODE', marge + 90, y + 6);
-    doc.text('MONTANT', pageW - marge - 4, y + 6, { align: 'right' });
+    doc.text('MONTANT HT', pageW - marge - 4, y + 6, { align: 'right' });
 
     // Ligne de prestation
     y += 9;
@@ -130,7 +132,7 @@ export class FactureService {
     doc.setFontSize(10);
 
     const espacesNoms = reservation.espaces.map((e) => e.nom).join(', ');
-    const presta = `${espacesNoms} (${this.libelleType(reservation.type_location)})`;
+    const presta = `${espacesNoms}\n${libelleCreneau(reservation.type_location, reservation.creneau, reservation.heure_debut, reservation.heure_fin)}`;
     doc.text(doc.splitTextToSize(presta, 80), marge + 4, y + 6);
 
     const periode = `${this.formatDate(reservation.date_debut)}\nau ${this.formatDate(reservation.date_fin)}`;
@@ -138,7 +140,7 @@ export class FactureService {
     doc.text(periode, marge + 90, y + 5);
 
     doc.setFontSize(10);
-    doc.text(this.formatMontant(reservation.montant_total), pageW - marge - 4, y + 6, {
+    doc.text(this.formatMontant(reservation.montant_ht), pageW - marge - 4, y + 6, {
       align: 'right',
     });
 
@@ -151,9 +153,23 @@ export class FactureService {
     doc.setFontSize(10);
     doc.setTextColor(...inkSoft);
     doc.setFont('helvetica', 'normal');
-    doc.text('Total', pageW - marge - 80, y);
+    doc.text('Total HT', pageW - marge - 80, y);
+    doc.setTextColor(...ink);
+    doc.text(this.formatMontant(reservation.montant_ht), pageW - marge - 4, y, { align: 'right' });
+
+    y += 7;
+    doc.setTextColor(...inkSoft);
+    doc.text('TVA (18 %)', pageW - marge - 80, y);
+    doc.setTextColor(...ink);
+    doc.text(this.formatMontant(reservation.montant_tva), pageW - marge - 4, y, { align: 'right' });
+
+    y += 7;
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...inkSoft);
+    doc.text('Total TTC', pageW - marge - 80, y);
     doc.setTextColor(...ink);
     doc.text(this.formatMontant(etat.montant_total), pageW - marge - 4, y, { align: 'right' });
+    doc.setFont('helvetica', 'normal');
 
     y += 7;
     doc.setTextColor(...inkSoft);

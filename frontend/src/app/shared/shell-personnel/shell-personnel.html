@@ -44,6 +44,9 @@
             <a [routerLink]="lien.chemin" routerLinkActive="actif" class="lien" [attr.title]="reduit() ? lien.libelle : null">
               <app-icone [nom]="lien.icone" [taille]="20" />
               <span class="lien-texte">{{ lien.libelle }}</span>
+              @if (lien.compteur) {
+                <span class="lien-compteur" [attr.aria-label]="lien.compteur + ' à traiter'">{{ lien.compteur }}</span>
+              }
             </a>
           }
         </div>

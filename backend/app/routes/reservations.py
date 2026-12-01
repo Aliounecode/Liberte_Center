@@ -7,6 +7,7 @@ Logique métier :
 - Le montant est calculé automatiquement : prix HT × durée × nombre d'espaces, puis TVA 18 % → TTC.
 - L'acompte représente 60 % du montant TTC.
 - Le gestionnaire valide ('validee') ou annule ('annulee') la réservation.
+- Après paiement vérifié (acompte 60 % du TTC), la réservation devient 'confirmee' (voir app/finance.py).
 - Avant validation, on vérifie qu'aucun espace n'est déjà réservé sur la période.
 """
 from datetime import date, datetime, time
@@ -27,6 +28,7 @@ from app.schemas.reservation import (
     ReservationDecision,
     ReservationReponse,
 )
+from app.finance import confirmer_si_acompte_verse
 from app.securite import exiger_roles, utilisateur_courant
 from app.tarification import TAUX_TVA, calculer_ttc, horaires
 
@@ -205,7 +207,7 @@ def creer_reservation(
     _lever_si_conflit(
         _noms_espaces_en_conflit(
             session, donnees.ids_espaces, donnees.date_debut, donnees.date_fin,
-            champs["heure_debut"], champs["heure_fin"], ("en_attente", "validee"),
+            champs["heure_debut"], champs["heure_fin"], ("en_attente", "validee", "confirmee"),
         ),
         "Espace(s) déjà réservé(s) sur ce créneau",
     )
@@ -249,7 +251,7 @@ def creer_reservation_comptoir(
     _lever_si_conflit(
         _noms_espaces_en_conflit(
             session, donnees.ids_espaces, donnees.date_debut, donnees.date_fin,
-            champs["heure_debut"], champs["heure_fin"], ("validee",),
+            champs["heure_debut"], champs["heure_fin"], ("validee", "confirmee"),
         ),
         "Espace(s) déjà réservé(s) sur ce créneau",
     )
@@ -370,7 +372,7 @@ def valider_reservation(
     _lever_si_conflit(
         _noms_espaces_en_conflit(
             session, ids_espaces, reservation.date_debut, reservation.date_fin,
-            reservation.heure_debut, reservation.heure_fin, ("validee",),
+            reservation.heure_debut, reservation.heure_fin, ("validee", "confirmee"),
             exclure_reservation=id_reservation,
         ),
         "Impossible de valider : espace(s) déjà réservé(s)",
@@ -379,6 +381,8 @@ def valider_reservation(
     reservation.statut = "validee"
     reservation.id_gestionnaire = utilisateur.id_utilisateur
     reservation.date_validation = datetime.now()
+    session.flush()
+    confirmer_si_acompte_verse(session, reservation)  # acompte déjà vérifié avant la validation
     session.commit()
     return _vers_reponse(_reservation_ou_404(session, id_reservation))
 

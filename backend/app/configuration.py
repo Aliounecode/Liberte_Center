@@ -29,6 +29,11 @@ class Configuration(BaseSettings):
     CLOUDINARY_DOSSIER: str = "liberte_center"
     TAILLE_MAX_IMAGE_MO: int = 5
 
+    # Paiement mobile (en attendant les API Wave / Orange Money) : numéro du gérant affiché au client
+    NUMERO_WAVE: str = ""
+    NUMERO_ORANGE_MONEY: str = ""
+    TITULAIRE_PAIEMENT: str = "Liberté Center"
+
     @property
     def origines_cors(self) -> list[str]:
         """Transforme la chaîne CORS_ORIGINS en liste d'origines."""

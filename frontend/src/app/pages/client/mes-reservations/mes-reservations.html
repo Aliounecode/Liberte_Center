@@ -1,6 +1,6 @@
 <header class="page-entete">
   <h1 class="titre-l">Mes réservations</h1>
-  <p class="texte-doux">Suivez l'état de vos demandes et gérez vos réservations.</p>
+  <p class="texte-doux">Suivez l'état de vos demandes, payez et retrouvez vos confirmations.</p>
 </header>
 
 @if (chargement()) {
@@ -22,26 +22,83 @@
   <div class="pile">
     @for (resa of reservations(); track resa.id_reservation) {
       <article class="carte mr-carte">
-        <div class="mr-principal">
-          <div class="rangee mr-espaces">
-            @for (e of resa.espaces; track e.id_espace) {
-              <span class="puce">{{ e.nom }}</span>
-            }
+        <div class="mr-ligne">
+          <div class="mr-principal">
+            <div class="rangee mr-espaces">
+              @for (e of resa.espaces; track e.id_espace) {
+                <span class="puce">{{ e.nom }}</span>
+              }
+            </div>
+            <p class="mr-dates">
+              {{ resa.date_debut | date: 'd MMM yyyy' }} <app-icone nom="fleche-droite" [taille]="14" />
+              {{ resa.date_fin | date: 'd MMM yyyy' }}
+              <span class="badge">{{ libelleType(resa.type_location) }}</span>
+            </p>
+            <p class="texte-doux mr-creneau">
+              <app-icone nom="horloge" [taille]="14" /> {{ libelleCreneau(resa.type_location, resa.creneau, resa.heure_debut, resa.heure_fin) }}
+            </p>
           </div>
-          <p class="mr-dates">
-            {{ resa.date_debut | date: 'd MMM yyyy' }} <app-icone nom="fleche-droite" [taille]="14" />
-            {{ resa.date_fin | date: 'd MMM yyyy' }}
-            <span class="badge">{{ libelleType(resa.type_location) }}</span>
-          </p>
+          <div class="mr-cote">
+            <div class="mr-montant">
+              <b>{{ resa.montant_total | number }} F TTC</b>
+              <small class="texte-doux">{{ resa.montant_ht | number }} F HT + {{ resa.montant_tva | number }} F TVA</small>
+              @if (resa.montant_acompte) {
+                <small class="texte-doux">Acompte (60 %) : {{ resa.montant_acompte | number }} F</small>
+              }
+            </div>
+            <span class="badge" [attr.data-statut]="resa.statut">{{ libelleStatut(resa.statut) }}</span>
+          </div>
         </div>
-        <div class="mr-cote">
-          <div class="mr-montant">
-            <b>{{ resa.montant_total | number }} F</b>
-            @if (resa.montant_acompte && resa.type_location !== 'demi_journee') {
-              <small class="texte-doux">Acompte : {{ resa.montant_acompte | number }} F</small>
+
+        @if (resa.statut !== 'annulee' && resa.statut !== 'terminee') {
+          <ol class="frise" [attr.aria-label]="'Avancement : ' + etapes[etape(resa)]">
+            @for (nom of etapes; track nom; let i = $index) {
+              <li [class.fait]="i < etape(resa) || (i === etape(resa) && resa.statut === 'confirmee')" [class.courant]="i === etape(resa) && resa.statut !== 'confirmee'">
+                <span class="frise-point">@if (i < etape(resa) || resa.statut === 'confirmee') { <app-icone nom="check" [taille]="12" [epaisseur]="3" /> }</span>
+                <span class="frise-nom">{{ nom }}</span>
+              </li>
             }
-          </div>
-          <span class="badge" [attr.data-statut]="resa.statut">{{ libelleStatut(resa.statut) }}</span>
+          </ol>
+        }
+
+        @if (resa.statut === 'validee') {
+          @if (enVerification(resa)) {
+            <div class="alerte alerte-attente">
+              Paiement déclaré : le gestionnaire vérifie que l'argent est bien arrivé. Vous serez confirmé dès que c'est fait.
+            </div>
+          } @else if (paiementRefuse(resa); as refuse) {
+            <div class="alerte">
+              <b>Paiement refusé</b>@if (refuse.motif_rejet) { : {{ refuse.motif_rejet }}}. Vous pouvez le déclarer à nouveau avec le bon identifiant.
+            </div>
+          } @else {
+            <div class="alerte alerte-info">
+              Votre réservation est validée. Réglez l'acompte par Wave ou Orange Money pour la confirmer.
+            </div>
+          }
+        } @else if (resa.statut === 'confirmee' && enVerification(resa)) {
+          <div class="alerte alerte-attente">Un paiement est en cours de vérification.</div>
+        }
+
+        @if (etats()[resa.id_reservation]; as etat) {
+          @if (etat.paiements.length) {
+            <ul class="mr-paiements">
+              @for (p of etat.paiements; track p.id_paiement) {
+                <li>
+                  <app-logo-paiement [mode]="p.mode_paiement" [taille]="28" />
+                  <span><b>{{ p.montant | number }} F</b> · réf. {{ p.reference || '—' }}</span>
+                  <span class="badge" [attr.data-statut]="p.statut">{{ libelleStatutPaiement(p.statut) }}</span>
+                </li>
+              }
+            </ul>
+          }
+        }
+
+        <div class="mr-actions">
+          @if (peutPayer(resa)) {
+            <button type="button" class="btn btn-primaire btn-sm" (click)="ouvrirPaiement(resa)">
+              <app-icone nom="carte" [taille]="16" /> Payer
+            </button>
+          }
           @if (resa.statut === 'en_attente') {
             <button type="button" class="btn btn-danger btn-sm" (click)="annuler(resa.id_reservation)"
               [disabled]="annulationEnCours() === resa.id_reservation">
@@ -51,5 +108,80 @@
         </div>
       </article>
     }
+  </div>
+}
+
+@if (resaPaiement(); as resa) {
+  <div class="modale-fond" (click)="fermerPaiement()" role="presentation">
+    <form class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-pay" (click)="$event.stopPropagation()" (ngSubmit)="declarer()">
+      <div class="modale-entete">
+        <div>
+          <h2 class="titre-m" id="titre-pay">Payer ma réservation</h2>
+          <p class="texte-doux">Réservation #{{ resa.id_reservation }} · {{ resa.montant_total | number }} F TTC</p>
+        </div>
+        <button class="btn btn-fantome btn-icone" type="button" aria-label="Fermer" (click)="fermerPaiement()"><app-icone nom="fermer" /></button>
+      </div>
+
+      <div class="pile">
+        <div class="pay-moyens" role="radiogroup" aria-label="Moyen de paiement">
+          @for (m of moyens(); track m.mode_paiement) {
+            <button type="button" role="radio" class="pay-moyen" [class.actif]="mode() === m.mode_paiement"
+              [attr.aria-checked]="mode() === m.mode_paiement" (click)="mode.set(m.mode_paiement)">
+              <app-logo-paiement [mode]="m.mode_paiement" [taille]="44" />
+              <b>{{ m.libelle }}</b>
+            </button>
+          }
+        </div>
+
+        @if (moyenActif(); as moyen) {
+          <div class="pay-numero">
+            <span class="texte-doux">1. Envoyez l'argent à {{ moyen.titulaire }} sur {{ moyen.libelle }}</span>
+            @if (moyen.numero) {
+              <div class="pay-numero-ligne">
+                <b class="pay-tel">{{ moyen.numero }}</b>
+                <button type="button" class="btn btn-secondaire btn-sm" (click)="copier(moyen.numero, 'Numéro copié')">Copier</button>
+              </div>
+            } @else {
+              <div class="alerte alerte-attente">Numéro bientôt disponible. Contactez Liberté Center pour régler.</div>
+            }
+          </div>
+        }
+
+        <div class="champ">
+          <span class="champ-label">Montant à payer</span>
+          <div class="segments" role="radiogroup" aria-label="Montant">
+            @if (acompteAPayer() > 0) {
+              <button type="button" role="radio" [class.actif]="choixMontant() === 'acompte'" [attr.aria-checked]="choixMontant() === 'acompte'" (click)="choixMontant.set('acompte')">
+                Acompte 60 % · {{ acompteAPayer() | number }} F
+              </button>
+            }
+            <button type="button" role="radio" [class.actif]="choixMontant() === 'solde'" [attr.aria-checked]="choixMontant() === 'solde'" (click)="choixMontant.set('solde')">
+              Tout payer · {{ restantAPayer() | number }} F
+            </button>
+          </div>
+        </div>
+
+        <span class="texte-doux">2. Notez l'identifiant de transaction du SMS de confirmation</span>
+        <div class="rangee-champs">
+          <div class="champ">
+            <label for="pay-ref">Identifiant de transaction</label>
+            <input id="pay-ref" class="saisie" name="reference" [(ngModel)]="reference" autocomplete="off" placeholder="Ex. TX240912AB" />
+          </div>
+          <div class="champ">
+            <label for="pay-tel">Numéro utilisé pour payer</label>
+            <input id="pay-tel" class="saisie" name="telephonePayeur" [(ngModel)]="telephonePayeur" inputmode="tel" autocomplete="tel" placeholder="77 123 45 67" />
+          </div>
+        </div>
+
+        @if (erreurModale()) { <div class="alerte" role="alert">{{ erreurModale() }}</div> }
+      </div>
+
+      <div class="modale-pied">
+        <button class="btn btn-fantome" type="button" (click)="fermerPaiement()">Annuler</button>
+        <button class="btn btn-primaire" type="submit" [disabled]="envoi() || montantChoisi() <= 0">
+          {{ envoi() ? 'Envoi…' : "J'ai payé " + (montantChoisi() | number) + ' F' }}
+        </button>
+      </div>
+    </form>
   </div>
 }

@@ -51,6 +51,8 @@ def statistiques_generales(session: Session = Depends(obtenir_session)):
         espaces_disponibles=_compter(session, Espace, Espace.disponible.is_(True)),
         reservations_en_attente=_compter(session, Reservation, Reservation.statut == "en_attente"),
         reservations_validees=_compter(session, Reservation, Reservation.statut == "validee"),
+        reservations_confirmees=_compter(session, Reservation, Reservation.statut == "confirmee"),
+        paiements_a_verifier=_compter(session, Paiement, Paiement.statut == "en_verification"),
         revenus_reservations=float(revenus_reservations),
         commandes_du_jour=_compter(session, Commande, *commandes_du_jour),
         revenus_restaurant_du_jour=float(revenus_restaurant),

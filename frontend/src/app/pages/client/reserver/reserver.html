@@ -24,12 +24,12 @@
         }
         <dl class="rs-liste">
           <div><dt>Capacité</dt><dd>{{ e.capacite }} places</dd></div>
-          <div><dt>Prix par jour</dt><dd>{{ e.prix_jour | number }} F</dd></div>
+          <div><dt>Journée entière · 9h–18h</dt><dd>{{ e.prix_jour | number }} F HT<small>{{ e.prix_jour_ttc | number }} F TTC</small></dd></div>
           @if (e.prix_demi_journee) {
-            <div><dt>Demi-journée</dt><dd>{{ e.prix_demi_journee | number }} F</dd></div>
+            <div><dt>Demi-journée · matin 9h–13h ou après-midi 14h–18h</dt><dd>{{ e.prix_demi_journee | number }} F HT<small>{{ e.prix_demi_journee_ttc | number }} F TTC</small></dd></div>
           }
           @if (e.prix_mois) {
-            <div><dt>Prix par mois</dt><dd>{{ e.prix_mois | number }} F</dd></div>
+            <div><dt>Au mois</dt><dd>{{ e.prix_mois | number }} F HT<small>{{ e.prix_mois_ttc | number }} F TTC</small></dd></div>
           }
           @if (e.equipements) {
             <div><dt>Équipements</dt><dd>{{ e.equipements }}</dd></div>
@@ -48,13 +48,13 @@
       } @else {
         <h2 class="titre-m">Réserver cet espace</h2>
 
-        <div class="segments" role="group" aria-label="Type de location">
-          <button type="button" [class.actif]="typeLocation() === 'demi_journee'" [attr.aria-pressed]="typeLocation() === 'demi_journee'"
-            (click)="changerType('demi_journee')" [disabled]="!e.prix_demi_journee">Demi-journée</button>
-          <button type="button" [class.actif]="typeLocation() === 'journee'" [attr.aria-pressed]="typeLocation() === 'journee'"
-            (click)="changerType('journee')">Journée</button>
-          <button type="button" [class.actif]="typeLocation() === 'mois'" [attr.aria-pressed]="typeLocation() === 'mois'"
-            (click)="changerType('mois')" [disabled]="!e.prix_mois">Au mois</button>
+        <div class="creneaux" role="group" aria-label="Créneau de location">
+          @for (c of creneaux; track c.cle) {
+            <button type="button" class="creneau" [class.actif]="choix() === c.cle" [attr.aria-pressed]="choix() === c.cle"
+              [disabled]="!disponible(c.cle)" (click)="changerCreneau(c.cle)">
+              <b>{{ c.titre }}</b><span>{{ c.horaires }}</span>
+            </button>
+          }
         </div>
 
         <div class="rangee-champs">
@@ -72,17 +72,17 @@
           <div class="alerte" role="alert">{{ erreur() }}</div>
         }
 
-        @if (montantTotal() > 0) {
-          <div class="rs-recap">
-            <div><span>Durée</span>
-              <b>{{ duree() }} {{ typeLocation() === 'mois' ? 'mois' : typeLocation() === 'demi_journee' ? 'demi-journée(s)' : 'jour(s)' }}</b></div>
-            <div><span>Montant total</span><b>{{ montantTotal() | number }} F</b></div>
-            @if (paiementTotal()) {
-              <div class="fort"><span>À régler en totalité</span><b>{{ montantTotal() | number }} F</b></div>
-            } @else {
-              <div class="fort"><span>Acompte à verser (60 %)</span><b>{{ acompte() | number }} F</b></div>
-            }
+        @if (devis(); as d) {
+          <div class="rs-recap" [class.calcul]="calculEnCours()" aria-live="polite">
+            <div><span>Créneau</span><b>{{ libelleCreneau(d.type_location === 'demi_journee' ? 'demi_journee' : d.type_location === 'mois' ? 'mois' : 'journee', d.creneau, d.heure_debut, d.heure_fin) }}</b></div>
+            <div><span>Durée</span><b>{{ d.nb_unites }} {{ libelleUnite() }}</b></div>
+            <div><span>Total HT</span><b>{{ d.montant_ht | number }} F</b></div>
+            <div><span>TVA ({{ d.taux_tva * 100 | number: '1.0-0' }} %)</span><b>{{ d.montant_tva | number }} F</b></div>
+            <div class="fort"><span>Total TTC</span><b>{{ d.montant_ttc | number }} F</b></div>
+            <div class="acompte"><span>Acompte à verser (60 % du TTC)</span><b>{{ d.montant_acompte | number }} F</b></div>
           </div>
+        } @else if (dateDebut() && dateFin()) {
+          <div class="rs-recap vide">Choisissez des dates valides pour voir le prix.</div>
         }
 
         <button type="button" class="btn btn-primaire btn-lg btn-bloc" (click)="reserver()" [disabled]="envoi()">
